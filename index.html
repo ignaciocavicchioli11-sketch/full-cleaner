@@ -30,6 +30,21 @@ img { max-width: 100%; }
 .subareas { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
 .sub-lbl { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 .chip.sub { min-height: 36px; font-size: 13px; }
+.eq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.eq-suc { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
+.eq-suc-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 11px 14px; background: var(--kov-soft); color: var(--kov-ink); }
+.eq-suc-h h3 { margin: 0; font-family: var(--f-display); font-size: 16.5px; font-weight: 700; }
+.eq-suc-h .n { flex-shrink: 0; font-size: 12px; font-weight: 600; padding: 2px 9px; border-radius: 999px; background: var(--surface); color: var(--ink); }
+.eq-fila { display: flex; gap: 10px; align-items: flex-start; padding: 10px 14px; border-top: 1px solid var(--line); }
+.eq-fila svg { color: var(--muted); margin-top: 2px; }
+.eq-txt { display: flex; flex-direction: column; gap: 1px; min-width: 0; font-size: 14px; }
+.eq-txt span { font-size: 12.5px; color: var(--ink); }
+.eq-txt span.muted { color: var(--muted); }
+.eq-ic { width: 38px; height: 38px; border-radius: 10px; display: grid; place-items: center; flex-shrink: 0; }
+.eq-ic.big { width: 56px; height: 56px; border-radius: 16px; }
+.eq-ic.hid { background: var(--accent-soft); color: var(--accent); }
+.eq-ic.asp { background: var(--kov-soft); color: var(--kov-ink); }
+.seg button svg { width: 18px; height: 18px; vertical-align: -4px; }
 .tabs3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; }
 .tabs3 button { min-height: 44px; border: none; background: transparent; border-radius: 10px; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; }
 .tabs3 button[aria-selected="true"] { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(15, 27, 36, .12), 0 0 0 1px var(--line-2); }
@@ -459,6 +474,7 @@ canvas.pad { display: block; width: 100%; aspect-ratio: 700 / 420; background: v
       <a href="#inicio" data-nav="inicio"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Panel</a>
       <a href="#personal" data-nav="personal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8"/><path d="M18 15c2.5.6 4 2.5 4 6"/></svg>Personal</a>
       <a href="#entregas" data-nav="entregas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z"/></svg>Entregas de ropa y EPP</a>
+      <a href="#equipos" data-nav="equipos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>Equipos Kovacs</a>
       <a href="#gastos" data-nav="gastos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Gastos</a>
       <a href="#ajustes" data-nav="ajustes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</a>
     </nav>
@@ -479,6 +495,7 @@ canvas.pad { display: block; width: 100%; aspect-ratio: 700 / 420; background: v
     <a href="#inicio" data-nav="inicio"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Panel</a>
     <a href="#personal" data-nav="personal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8"/><path d="M18 15c2.5.6 4 2.5 4 6"/></svg>Personal</a>
     <a href="#entregas" data-nav="entregas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z"/></svg>Entregas</a>
+    <a href="#equipos" data-nav="equipos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>Equipos</a>
     <a href="#gastos" data-nav="gastos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Gastos</a>
   </nav>
 </div>
@@ -516,6 +533,8 @@ const ICON = {
   receipt: '<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/>',
   camera: '<path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="4"/>',
   pen: '<path d="M4 20h4L20 8l-4-4L4 16z"/>',
+  hidro: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
+  aspira: '<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/>',
   pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   check: '<path d="m5 12 5 5 9-10"/>',
   dl: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',
@@ -592,7 +611,7 @@ const CAT_COLORS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c
 const S = {
   db: null, downloads: null, conn: 'cargando',
   loaded: { t: false, e: false, g: false, c: false },
-  trab: [], entregas: [], gastos: [], config: DEFAULT_CONFIG,
+  trab: [], entregas: [], gastos: [], equipos: [], config: DEFAULT_CONFIG,
   ultimo: {}, // ultimo[trabajadorId][prendaNorm] = {fecha, talla, cantidad, id}
   view: 'inicio',
   f: { personal: { q: '', div: 'todos', grupo: '' }, entregas: { q: '', div: 'todos', grupo: '', lugar: '', modo: 'historial' }, gastos: { mes: '', div: 'todos', q: '' } },
@@ -667,7 +686,7 @@ async function guardar(fn, okMsg) {
 }
 
 /* ================= Navegación ================= */
-const VIEWS = ['inicio', 'personal', 'entregas', 'gastos', 'ajustes'];
+const VIEWS = ['inicio', 'personal', 'entregas', 'equipos', 'gastos', 'ajustes'];
 function route() {
   const h = (location.hash || '').replace('#', '');
   setView(VIEWS.includes(h) ? h : 'inicio');
@@ -695,6 +714,7 @@ function renderView(full) {
   else if (S.view === 'personal') { if (full || !$('#pList')) m.innerHTML = vPersonalShell(); refreshPersonal(); }
   else if (S.view === 'entregas') { if (full || !$('#eList')) m.innerHTML = vEntregasShell(); refreshEntregas(); }
   else if (S.view === 'gastos') { if (full || !$('#gData')) m.innerHTML = vGastosShell(); refreshGastos(); }
+  else if (S.view === 'equipos') m.innerHTML = vEquipos();
   else if (S.view === 'ajustes') { if (full || !S.ajustesDirty) m.innerHTML = vAjustes(); }
 }
 const allLoaded = () => S.loaded.t && S.loaded.e && S.loaded.g && S.loaded.c;
@@ -1138,6 +1158,108 @@ function refreshGastos() {
   box.innerHTML = kpis + barras + tabla;
 }
 
+/* ================= Vista: Equipos (hidrolavadoras y aspiradoras en Kovacs) ================= */
+const TIPOS_EQ = ['Hidrolavadora', 'Aspiradora'];
+const MOTIVOS_EQ = ['Reemplazo por falla', 'Equipo nuevo', 'Otro'];
+const icTipo = t => ic(t === 'Aspiradora' ? 'aspira' : 'hidro');
+const eqNombre = q => [q.marca, q.modelo].filter(Boolean).join(' ') || 'Marca no registrada';
+const sucCorta = s => String(s || '').replace(/^Kovacs\s+/, '');
+const equiposOrden = () => S.equipos.slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || (b.creado || '').localeCompare(a.creado || ''));
+
+function vEquipos() {
+  const sucs = cfg().sucursalesKovacs || [];
+  const lista = equiposOrden();
+  const ult = (suc, tipo) => lista.find(q => q.sucursal === suc && q.tipo === tipo);
+  const cardSuc = s => {
+    const n = lista.filter(q => q.sucursal === s).length;
+    const fila = tipo => {
+      const q = ult(s, tipo);
+      return `<div class="eq-fila">${icTipo(tipo)}<span class="eq-txt"><b>${tipo}</b>${q
+        ? `<span>Última: <strong>${esc(eqNombre(q))}</strong></span><span>${esc(fFecha(q.fecha))} · ${esc(hace(q.fecha))}</span>`
+        : '<span class="muted">Sin entregas registradas</span>'}</span></div>`;
+    };
+    return `<section class="eq-suc"><div class="eq-suc-h"><h3>${esc(sucCorta(s))}</h3><span class="n">${n ? n + (n === 1 ? ' entrega' : ' entregas') : 'Sin entregas'}</span></div>${fila('Hidrolavadora')}${fila('Aspiradora')}</section>`;
+  };
+  const hist = lista.length
+    ? `<div class="ecards">${lista.map(q => `<button type="button" class="ecard" data-act="equipo-det" data-id="${esc(q.id)}">
+        <span class="ec-top"><span class="eq-ic ${q.tipo === 'Aspiradora' ? 'asp' : 'hid'}">${icTipo(q.tipo)}</span>
+        <span class="ec-txt"><b>${esc(q.tipo)} · ${esc(eqNombre(q))}</b><span>${esc(sucCorta(q.sucursal))} · ${esc(fFecha(q.fecha))} · ${esc(hace(q.fecha))}</span></span>
+        ${q.motivo ? `<span class="pill none">${esc(q.motivo)}</span>` : ''}</span></button>`).join('')}</div>`
+    : `<div class="empty"><b>Todavía no hay equipos registrados</b><span>Usa “Registrar equipo” cada vez que entregues una hidrolavadora o una aspiradora en una sucursal.</span></div>`;
+  const nH = lista.filter(q => q.tipo === 'Hidrolavadora').length, nA = lista.filter(q => q.tipo === 'Aspiradora').length;
+  return `
+  <div class="page-head">
+    <div><h1>Equipos</h1><p class="sub">Hidrolavadoras y aspiradoras entregadas en las sucursales de Kovacs.</p></div>
+    <div class="actions"><button type="button" class="btn primary" data-act="nuevo-equipo">${ic('plus')}Registrar equipo</button></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span>Hidrolavadoras entregadas</span><b>${nH}</b></div>
+    <div class="kpi"><span>Aspiradoras entregadas</span><b>${nA}</b></div>
+    <div class="kpi"><span>Última entrega</span><b style="font-size:18px">${lista[0] ? esc(fCorta(lista[0].fecha)) + ' · ' + esc(sucCorta(lista[0].sucursal)) : '—'}</b></div>
+  </div>
+  <h2 class="section-t" style="margin-top:4px">Por sucursal</h2>
+  <div class="eq-grid">${sucs.map(cardSuc).join('')}</div>
+  <h2 class="section-t" style="margin-top:4px">Historial de entregas</h2>
+  ${hist}`;
+}
+
+function shEquipo({ id }) {
+  const q = id ? S.equipos.find(x => x.id === id) : null;
+  const v = q || { fecha: hoyISO(), tipo: 'Hidrolavadora', motivo: 'Reemplazo por falla' };
+  const sucs = cfg().sucursalesKovacs || [];
+  const marcas = [...new Set(S.equipos.map(x => x.marca).filter(Boolean))].sort();
+  const motivos = v.motivo && !MOTIVOS_EQ.includes(v.motivo) ? MOTIVOS_EQ.concat([v.motivo]) : MOTIVOS_EQ;
+  return sheetTop(q ? 'Editar equipo' : 'Registrar equipo') + `
+  <form class="sheet-body form" id="fEquipo" novalidate>
+    <div class="field"><span class="lbl" id="lTipoEq">¿Qué se entrega?</span><div class="seg" role="group" aria-labelledby="lTipoEq">
+      ${TIPOS_EQ.map(t => `<button type="button" data-eqtipo="${t}" aria-pressed="${v.tipo === t}">${icTipo(t)} ${t}</button>`).join('')}
+    </div><input type="hidden" id="qTipo" value="${esc(v.tipo)}"></div>
+    <div class="grid2">
+      <div class="field"><label for="qSuc">Sucursal de Kovacs</label><select class="inp" id="qSuc" data-focus><option value="">Elegir…</option>${sucs.map(s => `<option value="${esc(s)}"${s === v.sucursal ? ' selected' : ''}>${esc(sucCorta(s))}</option>`).join('')}</select><span class="err" id="eSuc" hidden></span></div>
+      <div class="field"><label for="qFecha">Fecha de entrega</label><input class="inp" type="date" id="qFecha" value="${esc(v.fecha || '')}"></div>
+    </div>
+    <div class="grid2">
+      <div class="field"><label for="qMarca">Marca</label><input class="inp" id="qMarca" list="dlMarcas" value="${esc(v.marca || '')}" placeholder="Ej: Bauker" autocomplete="off"><datalist id="dlMarcas">${marcas.map(m => `<option value="${esc(m)}"></option>`).join('')}</datalist></div>
+      <div class="field"><label for="qModelo">Modelo (opcional)</label><input class="inp" id="qModelo" value="${esc(v.modelo || '')}" placeholder="Ej: B4" autocomplete="off"></div>
+    </div>
+    <div class="field"><label for="qMotivo">Motivo de la entrega</label><select class="inp" id="qMotivo">${motivos.map(m => `<option${m === v.motivo ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select></div>
+    <div class="field"><label for="qRecibe">Recibido por (opcional)</label><input class="inp" id="qRecibe" list="dlKov" value="${esc(v.recibidoPor || '')}" placeholder="Quién lo recibió en la sucursal" autocomplete="off"><datalist id="dlKov">${activos().filter(t => t.division === 'kovacs').map(t => `<option value="${esc(t.nombre)}">${esc(sucCorta(t.grupo))}</option>`).join('')}</datalist></div>
+    <div class="field"><label for="qNota">Nota (opcional)</label><textarea class="inp" id="qNota" rows="3" placeholder="Ej: la anterior dejó de dar presión">${esc(v.nota || '')}</textarea></div>
+  </form>
+  <div class="sheet-foot"><button type="button" class="btn" data-act="cerrar">Cancelar</button><button type="button" class="btn primary" data-act="guardar-equipo" data-id="${esc(q ? q.id : '')}">${ic('check')}Guardar</button></div>`;
+}
+
+function shEquipoDet({ id, confirm }) {
+  const q = S.equipos.find(x => x.id === id);
+  if (!q) return sheetTop('Equipo') + `<div class="sheet-body"><div class="empty">Este registro ya no existe.</div></div>`;
+  const filas = [['Equipo', q.tipo], ['Marca', q.marca || 'No registrada'], ['Modelo', q.modelo || '—'], ['Sucursal', q.sucursal], ['Fecha de entrega', `${fFecha(q.fecha)} (${hace(q.fecha)})`], ['Motivo', q.motivo || '—'], ['Recibido por', q.recibidoPor || '—']];
+  return sheetTop(q.tipo + ' · ' + sucCorta(q.sucursal), `<button type="button" class="btn ghost" data-act="editar-equipo" data-id="${esc(q.id)}">${ic('edit')}Editar</button>`) + `
+  <div class="sheet-body">
+    <div class="prof"><span class="eq-ic big ${q.tipo === 'Aspiradora' ? 'asp' : 'hid'}">${icTipo(q.tipo)}</span><div><h3>${esc(q.tipo)} ${esc(eqNombre(q))}</h3><div class="meta">${esc(q.sucursal)}</div></div></div>
+    <div class="ult">${filas.map(([k, v]) => `<div><span class="u-txt"><span>${esc(k)}</span><b>${esc(v)}</b></span></div>`).join('')}</div>
+    ${q.nota ? `<section class="field"><span class="section-t">Nota</span><p style="white-space:pre-wrap">${esc(q.nota)}</p></section>` : ''}
+    <p class="sub" style="font-size:12.5px">Registrado el ${esc(q.creado ? horaLocal(q.creado) : '—')}${q.creadoPorEmail ? ' por ' + esc(responsable(q.creadoPorEmail).nombre) : ''}</p>
+    ${confirm
+      ? `<div class="confirm"><b>¿Eliminar este registro?</b><span style="font-size:13px;color:var(--muted)">No se puede deshacer.</span><div class="actions"><button type="button" class="btn danger solid" data-act="confirmar-eliminar-equipo" data-id="${esc(q.id)}">Eliminar registro</button><button type="button" class="btn" data-act="equipo-det" data-id="${esc(q.id)}">Cancelar</button></div></div>`
+      : `<div><button type="button" class="btn danger" data-act="pedir-eliminar-equipo" data-id="${esc(q.id)}">Eliminar registro</button></div>`}
+  </div>`;
+}
+
+async function guardarEquipo(id) {
+  const suc = $('#qSuc').value, err = $('#eSuc');
+  err.textContent = suc ? '' : 'Elige la sucursal.'; err.hidden = !!suc;
+  if (!suc) { toast('Falta elegir la sucursal.'); return; }
+  const data = { tipo: $('#qTipo').value || 'Hidrolavadora', sucursal: suc, division: 'kovacs', fecha: $('#qFecha').value || hoyISO(), marca: $('#qMarca').value.trim(), modelo: $('#qModelo').value.trim(), motivo: $('#qMotivo').value, recibidoPor: $('#qRecibe').value.trim(), nota: $('#qNota').value.trim(), actualizado: new Date().toISOString() };
+  const nid = id || uid('q-');
+  if (!id) { data.creado = new Date().toISOString(); data.origen = 'app'; }
+  const ok = await guardar(() => id ? S.db.doc('equipos/' + id).update(data) : S.db.doc('equipos/' + nid).set(data), id ? 'Cambios guardados' : 'Equipo registrado');
+  if (!ok) return;
+  const actual = S.equipos.find(x => x.id === nid);
+  if (actual) Object.assign(actual, data); else S.equipos.push(Object.assign({ id: nid, creadoPorEmail: S.email || '' }, data));
+  if (S.view === 'equipos') renderView(false);
+  openSheet('equipoDet', { id: nid });
+}
+
 /* ================= Vista: Ajustes ================= */
 function vAjustes() {
   const c = cfg();
@@ -1200,6 +1322,8 @@ function renderSheet() {
   else if (kind === 'entregaDet') { p.innerHTML = shEntregaDet(args); padApi = $('#detPad') ? makePad($('#detPad'), () => { const h = $('#detHint'); if (h) h.hidden = true; }) : null; }
   else if (kind === 'gasto') p.innerHTML = shGasto(args);
   else if (kind === 'facturas') p.innerHTML = shFacturas();
+  else if (kind === 'equipo') p.innerHTML = shEquipo(args);
+  else if (kind === 'equipoDet') p.innerHTML = shEquipoDet(args);
   const b = $('.sheet-body', p); if (b) b.scrollTop = keep;
 }
 const sheetTop = (titulo, extra) => `<div class="sheet-top"><h2 id="sheetTitle">${esc(titulo)}</h2><div style="display:flex;gap:4px;align-items:center">${extra || ''}<button type="button" class="icon-btn" data-act="cerrar" aria-label="Cerrar">${ic('x')}</button></div></div>`;
@@ -1448,7 +1572,7 @@ document.addEventListener('click', async ev => {
     const v = nav.getAttribute('href').slice(1);
     if (VIEWS.includes(v)) { ev.preventDefault(); go(v); return; }
   }
-  const el = ev.target.closest('[data-act],[data-pdiv],[data-ediv],[data-egrupo],[data-emodo],[data-gdiv],[data-goto],[data-tdiv],[data-gsel]');
+  const el = ev.target.closest('[data-act],[data-pdiv],[data-ediv],[data-egrupo],[data-emodo],[data-gdiv],[data-goto],[data-tdiv],[data-gsel],[data-eqtipo]');
   if (!el) return;
   const d = el.dataset;
   if (d.pdiv) { S.f.personal.div = d.pdiv; S.f.personal.grupo = ''; $$('[data-pdiv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pdiv === d.pdiv)); refreshPersonal(); return; }
@@ -1457,6 +1581,7 @@ document.addEventListener('click', async ev => {
   if (d.emodo) { S.f.entregas.modo = d.emodo; $$('[data-emodo]').forEach(b => b.setAttribute('aria-selected', b.dataset.emodo === d.emodo)); refreshEntregas(); return; }
   if (d.gdiv) { S.f.gastos.div = d.gdiv; $$('[data-gdiv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.gdiv === d.gdiv)); refreshGastos(); return; }
   if (d.goto) { if (d.modo) S.f.entregas.modo = d.modo; go(d.goto); return; }
+  if (d.eqtipo) { $('#qTipo').value = d.eqtipo; $$('[data-eqtipo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.eqtipo === d.eqtipo)); return; }
   if (d.tdiv) { $('#tDiv').value = d.tdiv; $$('[data-tdiv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tdiv === d.tdiv)); $('#tGrupo').innerHTML = grupoOpts(d.tdiv, ''); $('#lGrupo').textContent = d.tdiv === 'kovacs' ? 'Sucursal' : 'Área'; return; }
   if (d.gsel) { $('#gDiv').value = d.gsel; $$('[data-gsel]').forEach(b => b.setAttribute('aria-pressed', b.dataset.gsel === d.gsel)); $('#eDiv').hidden = true; return; }
 
@@ -1467,6 +1592,12 @@ document.addEventListener('click', async ev => {
   if (a === 'gasto') { openSheet('gasto', { id: d.id }); wireGasto(); return; }
   if (a === 'nuevo-gasto') { openSheet('gasto', {}); wireGasto(); return; }
   if (a === 'como-facturas') { openSheet('facturas'); return; }
+  if (a === 'nuevo-equipo') { openSheet('equipo', {}); return; }
+  if (a === 'editar-equipo') { openSheet('equipo', { id: d.id }); return; }
+  if (a === 'equipo-det') { openSheet('equipoDet', { id: d.id }); return; }
+  if (a === 'guardar-equipo') { await guardarEquipo(d.id); return; }
+  if (a === 'pedir-eliminar-equipo') { S.sheet.args.confirm = true; renderSheet(); return; }
+  if (a === 'confirmar-eliminar-equipo') { const ok = await guardar(() => S.db.doc('equipos/' + d.id).delete(), 'Registro eliminado'); if (ok) { S.equipos = S.equipos.filter(x => x.id !== d.id); closeSheet(); renderView(false); } return; }
   if (a === 'nuevo-trabajador') { openSheet('trabajador', {}); return; }
   if (a === 'editar-trabajador') { openSheet('trabajador', { id: d.id }); return; }
   if (a === 'nueva-entrega') {
@@ -1938,16 +2069,16 @@ function setConn(st) {
 function onData() {
   renderView(false);
   // No redibujar el detalle mientras alguien está firmando
-  if (S.sheet && (S.sheet.kind === 'ficha' || (S.sheet.kind === 'entregaDet' && !(padApi && !padApi.empty())))) renderSheet();
+  if (S.sheet && (S.sheet.kind === 'ficha' || S.sheet.kind === 'equipoDet' || (S.sheet.kind === 'entregaDet' && !(padApi && !padApi.empty())))) renderSheet();
 }
 let reloadTimer = null;
 function reloadSoon(ms) { clearTimeout(reloadTimer); reloadTimer = setTimeout(() => { cargarTodo(); }, ms); }
 async function cargarTodo() {
   if (!S.session) return;
   try {
-    const [c, t, e, g] = await Promise.all([
+    const [c, t, e, g, q] = await Promise.all([
       sb.from('config').select('*').eq('id', 'general').maybeSingle(),
-      fetchAll('trabajadores'), fetchAll('entregas'), fetchAll('gastos')
+      fetchAll('trabajadores'), fetchAll('entregas'), fetchAll('gastos'), fetchAll('equipos').catch(err => { console.error(err); return []; })
     ]);
     if (c.error) throw c.error;
     S.config = c.data && c.data.data ? Object.assign({}, DEFAULT_CONFIG, c.data.data) : DEFAULT_CONFIG;
@@ -1955,6 +2086,7 @@ async function cargarTodo() {
     S.entregas = e.map(fromRow).sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || (b.creado || '').localeCompare(a.creado || ''));
     rebuildUltimo();
     S.gastos = g.map(fromRow);
+    S.equipos = q.map(fromRow);
     S.loaded = { t: true, e: true, g: true, c: true };
     setConn('ok'); onData();
   } catch (err) {
@@ -1970,7 +2102,7 @@ function escucharCambios() {
   canal = sb.channel('cambios-full-cleaner').on('postgres_changes', { event: '*', schema: 'public' }, () => reloadSoon(500)).subscribe();
 }
 function mostrarLogin() {
-  S.session = null; S.db = null; S.loaded = { t: false, e: false, g: false, c: false }; S.trab = []; S.entregas = []; S.gastos = []; S.ultimo = {};
+  S.session = null; S.db = null; S.loaded = { t: false, e: false, g: false, c: false }; S.trab = []; S.entregas = []; S.gastos = []; S.equipos = []; S.ultimo = {};
   if (canal) { sb.removeChannel(canal); canal = null; }
   if (S.sheet) closeSheet();
   $('#appShell').hidden = true; $('#login').hidden = false;

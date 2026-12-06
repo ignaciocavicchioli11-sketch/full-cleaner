@@ -130,3 +130,36 @@ create policy "facturas_leer"   on storage.objects for select to authenticated u
 create policy "facturas_subir"  on storage.objects for insert to authenticated with check (bucket_id = 'facturas');
 create policy "facturas_editar" on storage.objects for update to authenticated using (bucket_id = 'facturas');
 create policy "facturas_borrar" on storage.objects for delete to authenticated using (bucket_id = 'facturas');
+-- Equipos entregados en sucursales (hidrolavadoras, aspiradoras)
+create table if not exists public.equipos (
+  id               text primary key,
+  fecha            date not null,
+  division         text not null default 'kovacs',
+  sucursal         text not null,
+  tipo             text not null check (tipo in ('Hidrolavadora', 'Aspiradora')),
+  marca            text,
+  modelo           text,
+  motivo           text,
+  recibido_por     text,
+  nota             text,
+  origen           text,
+  creado           timestamptz not null default now(),
+  actualizado      timestamptz,
+  creado_por       uuid default auth.uid(),
+  creado_por_email text default (auth.jwt() ->> 'email')
+);
+create index if not exists equipos_sucursal_idx on public.equipos (sucursal, fecha desc);
+alter table public.equipos enable row level security;
+drop policy if exists "usuarios_leen" on public.equipos;
+drop policy if exists "usuarios_crean" on public.equipos;
+drop policy if exists "usuarios_editan" on public.equipos;
+drop policy if exists "usuarios_borran" on public.equipos;
+create policy "usuarios_leen" on public.equipos for select to authenticated using (true);
+create policy "usuarios_crean" on public.equipos for insert to authenticated with check (true);
+create policy "usuarios_editan" on public.equipos for update to authenticated using (true) with check (true);
+create policy "usuarios_borran" on public.equipos for delete to authenticated using (true);
+revoke all on public.equipos from anon;
+grant select, insert, update, delete on public.equipos to authenticated;
+do $$ begin
+  begin alter publication supabase_realtime add table public.equipos; exception when duplicate_object then null; end;
+end $$;
