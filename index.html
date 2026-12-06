@@ -30,6 +30,7 @@ img { max-width: 100%; }
 .subareas { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
 .sub-lbl { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 .chip.sub { min-height: 36px; font-size: 13px; }
+body.sin-gastos [data-nav="gastos"] { display: none !important; }
 .eq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 .eq-suc { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
 .eq-suc-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 11px 14px; background: var(--kov-soft); color: var(--kov-ink); }
@@ -686,12 +687,16 @@ async function guardar(fn, okMsg) {
 }
 
 /* ================= Navegación ================= */
+// Gastos está oculto por ahora (pedido del usuario, dic 2026). Cambiar a true para mostrarlo de nuevo.
+const MOSTRAR_GASTOS = false;
+document.body.classList.toggle('sin-gastos', !MOSTRAR_GASTOS);
 const VIEWS = ['inicio', 'personal', 'entregas', 'equipos', 'gastos', 'ajustes'];
 function route() {
   const h = (location.hash || '').replace('#', '');
   setView(VIEWS.includes(h) ? h : 'inicio');
 }
 function setView(v) {
+  if (v === 'gastos' && !MOSTRAR_GASTOS) v = 'inicio';
   if (S.view === 'ajustes' && v !== 'ajustes') S.ajustesDirty = false;
   S.view = v;
   $$('[data-nav]').forEach(a => { if (a.dataset.nav === v) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -739,7 +744,7 @@ function vInicioShell() {
   <div class="quick">
     <button type="button" class="btn primary" data-act="nueva-entrega">${ic('shirt')}Registrar entrega</button>
     <button type="button" class="btn" data-act="nuevo-trabajador">${ic('plus')}Agregar trabajador</button>
-    <button type="button" class="btn" data-act="como-facturas">${ic('camera')}Cargar facturas</button>
+    ${MOSTRAR_GASTOS ? `<button type="button" class="btn" data-act="como-facturas">${ic('camera')}Cargar facturas</button>` : ''}
   </div>
   <div class="dash" id="dashData"></div>`;
 }
@@ -762,8 +767,7 @@ function vInicioData() {
     ${cardEntregas(act)}
     ${cardPersonal(act, nB, nK)}
     ${cardRevisar(act)}
-    ${cardGastosMes()}
-    ${cardCategorias()}`;
+    ${MOSTRAR_GASTOS ? cardGastosMes() + cardCategorias() : ''}`;
 }
 
 function gastosDelMes(k, div) { return S.gastos.filter(g => mesKey(g.fecha) === k && (!div || div === 'todos' || g.division === div)); }
