@@ -30,6 +30,16 @@ img { max-width: 100%; }
 .subareas { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
 .sub-lbl { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 .chip.sub { min-height: 36px; font-size: 13px; }
+.ub { background: var(--surface); border: 1.5px solid var(--line-2); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
+.ub.reciente { border-color: var(--warn); background: var(--warn-soft); }
+.ub-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.ub-t { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
+.ub-fecha { font-family: var(--f-display); font-size: 17px; font-weight: 700; color: var(--ink); }
+.ub-30 { margin: 0; font-size: 13px; color: var(--ink); }
+.ub-vacio { margin: 0; font-size: 13.5px; color: var(--muted); }
+.ent-sel { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1.5px solid var(--accent); border-radius: 12px; background: var(--surface); }
+.ent-sel .av { width: 40px; height: 40px; font-size: 13px; }
+#eRes { border: 1px solid var(--line); border-radius: 12px; padding: 0 10px; background: var(--surface); }
 body.sin-gastos [data-nav="gastos"] { display: none !important; }
 .eq-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 .eq-suc { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); overflow: hidden; }
@@ -757,7 +767,7 @@ function renderQRes() {
   box.hidden = false;
   box.innerHTML = res.length ? res.map(t => {
     const last = S.entregas.find(e => e.trabajadorId === t.id);
-    return `<button type="button" data-act="ficha" data-id="${esc(t.id)}"><span class="av ${t.activo === false ? 'baja' : esc(t.division)}" aria-hidden="true" style="width:38px;height:38px;font-size:12.5px">${esc(iniciales(t.nombre))}</span><span class="t-txt"><span class="t-main">${esc(t.nombre)}</span><span class="t-sub">${esc((t.cargo || '') + (t.grupo ? ' · ' + t.grupo : ''))}${t.activo === false ? ' · De baja' : ''}</span><span class="t-sub">${last ? `Última entrega: ${esc(fFecha(last.fecha))} (${esc(hace(last.fecha))})` : 'Sin entregas registradas'}</span></span>${ic('chev')}</button>`;
+    return `<button type="button" data-act="ficha" data-id="${esc(t.id)}"><span class="av ${t.activo === false ? 'baja' : esc(t.division)}" aria-hidden="true" style="width:38px;height:38px;font-size:12.5px">${esc(iniciales(t.nombre))}</span><span class="t-txt"><span class="t-main">${esc(t.nombre)}</span><span class="t-sub">${esc((t.cargo || '') + (t.grupo ? ' · ' + t.grupo : ''))}${t.activo === false ? ' · De baja' : ''}</span><span class="t-sub">${last ? `Última: ${esc(itemsCorto(last))} · ${esc(hace(last.fecha))}` : 'Sin entregas registradas'}</span></span>${ic('chev')}</button>`;
   }).join('') : `<p class="sub" style="padding:10px 2px">No encontré a nadie con ese nombre.</p>`;
 }
 function vInicioData() {
@@ -1359,8 +1369,9 @@ function shFicha({ id, confirm }) {
       ${baja ? `<div class="meta">Dado de baja el ${esc(fCorta(t.fechaBaja))}${t.motivoBaja ? ' · ' + esc(t.motivoBaja) : ''}</div>` : ''}
     </div></div>
     <div class="tallas">${Object.entries(TALLA_LBL).map(([k, l]) => `<div class="talla"><span>${l}</span><b>${esc(x[k] || '–')}</b></div>`).join('')}</div>
+    ${bloqueUltima(t)}
     ${!baja ? `<button type="button" class="btn primary big block" data-act="nueva-entrega" data-id="${esc(t.id)}" data-focus>${ic('plus')}Registrar entrega a ${esc(t.nombre.split(' ')[0])}</button>` : ''}
-    <section style="display:flex;flex-direction:column;gap:8px"><h4 class="section-t" style="margin:0">Última entrega de cada cosa</h4>
+    <section style="display:flex;flex-direction:column;gap:8px"><h4 class="section-t" style="margin:0">Cuándo recibió cada cosa</h4>
       <div class="ult">${est.map(s => `<div class="${s.e.k === 'warn' ? 'is-warn' : ''}"><span class="u-ic">${icono(s.p)}</span><span class="u-txt"><b>${esc(s.p.nombre)}${s.u ? ` · ${esc(s.u.cantidad)}${s.u.talla ? ' talla ' + esc(s.u.talla) : ''}` : ''}</b><span>${s.u ? `${esc(fFecha(s.u.fecha))} · <b class="hace">${esc(hace(s.u.fecha))}</b>` : 'Nunca registrada'}</span>${s.e.sub ? `<span class="warn-txt">${esc(s.e.sub)}</span>` : ''}</span>${s.e.t ? `<span class="pill ${s.e.k}">${esc(s.e.t)}</span>` : ''}</div>`).join('')}</div>
     </section>
     <section style="display:flex;flex-direction:column;gap:8px"><h4 class="section-t" style="margin:0">Historial (${hist.length})</h4>
@@ -1418,15 +1429,49 @@ function grupoOpts(div, sel) {
 
 /* ---- Nueva entrega ---- */
 let padApi = null;
+// Resumen de lo último que recibió una persona (y lo de los últimos 30 días)
+function resumenEntregas(t) {
+  const es = S.entregas.filter(e => e.trabajadorId === t.id);
+  const tot = {};
+  es.filter(e => { const n = diasDesde(e.fecha); return n != null && n >= 0 && n <= 30; })
+    .forEach(e => (e.items || []).forEach(i => { tot[i.prenda] = (tot[i.prenda] || 0) + (Number(i.cantidad) || 1); }));
+  return { ult: es[0] || null, tot, n: es.length };
+}
+// "Polera" → "poleras", "Pantalón" → "pantalones", "Gorro de sol" → "gorros de sol"
+function plural(nombre, c) {
+  if (c <= 1) return nombre;
+  const [w, ...resto] = String(nombre).split(' ');
+  if (/s$/i.test(w)) return nombre;
+  const pw = /[aeiouáéíóú]$/i.test(w) ? w + 's' : w.normalize('NFD').replace(/[\u0301]/g, '').normalize('NFC') + 'es';
+  return [pw].concat(resto).join(' ');
+}
+const itemsCorto = e => (e.items || []).map(i => `${Number(i.cantidad) > 1 ? i.cantidad + ' ' : ''}${i.prenda}${i.talla ? ' ' + i.talla : ''}`).join(', ');
+function bloqueUltima(t) {
+  const r = resumenEntregas(t);
+  if (!r.ult) return `<section class="ub"><div class="ub-h"><span class="ub-t">Lo último que recibió</span></div><p class="ub-vacio">Todavía no tiene entregas registradas.</p></section>`;
+  const n = diasDesde(r.ult.fecha), reciente = n != null && n <= 30;
+  const tot = Object.entries(r.tot);
+  return `<section class="ub${reciente ? ' reciente' : ''}">
+    <div class="ub-h"><span class="ub-t">Lo último que recibió</span><span class="pill ${reciente ? 'warn' : 'none'}">${esc(hace(r.ult.fecha))}</span></div>
+    <div class="ub-fecha">${esc(diaTxt(r.ult.fecha))}</div>
+    <div class="ec-items" style="padding-left:0">${(r.ult.items || []).map(i => itemChip(i)).join('')}</div>
+    ${tot.length && r.n > 1 ? `<p class="ub-30"><b>En los últimos 30 días recibió:</b> ${tot.map(([pr, c]) => `${c} ${esc(plural(pr, c).toLowerCase())}`).join(' · ')}</p>` : ''}
+  </section>`;
+}
 function shEntregaForm({ id }) {
   const ts = activos().slice().sort((a, b) => norm(a.nombre).localeCompare(norm(b.nombre)));
   const grupos = [['bsf', 'Bodegas San Francisco'], ['kovacs', 'Kovacs']];
   return sheetTop('Registrar entrega') + `
   <div class="sheet-body form" id="fEnt">
     <div class="grid2">
-      <div class="field" style="grid-column:1/-1"><label for="eTrab">Trabajador</label><select class="inp" id="eTrab" data-focus><option value="">Elegir trabajador…</option>${grupos.map(([d, l]) => `<optgroup label="${esc(l)}">${ts.filter(t => t.division === d).map(t => `<option value="${esc(t.id)}"${t.id === id ? ' selected' : ''}>${esc(t.nombre)}${t.grupo ? ' · ' + esc(t.grupo) : ''}</option>`).join('')}</optgroup>`).join('')}</select><span class="err" id="eTrabErr" hidden></span></div>
+      <div class="field" style="grid-column:1/-1"><label for="eBuscar">¿A quién le entregas?</label>
+        <div id="eElegido"></div>
+        <label class="search" id="eBusca" style="flex:none">${ic('search')}<span class="sr">Buscar trabajador</span><input id="eBuscar" type="search" placeholder="Escribe el nombre" autocomplete="off" data-focus></label>
+        <div class="todo" id="eRes" hidden></div>
+        <input type="hidden" id="eTrab" value="${esc(id || '')}"><span class="err" id="eTrabErr" hidden></span></div>
       <div class="field"><label for="eFecha">Fecha de entrega</label><input class="inp" type="date" id="eFecha" value="${hoyISO()}"></div>
     </div>
+    <div id="eUltima"></div>
     <section style="display:flex;flex-direction:column;gap:8px"><h3 class="section-t">¿Qué se le entrega?</h3><div id="eItems" style="display:flex;flex-direction:column;gap:8px"></div>
       <div id="eExtras" style="display:flex;flex-direction:column;gap:8px"></div>
       <div><button type="button" class="btn ghost" data-act="ent-extra">${ic('plus')}Otra cosa (casco, chaleco, lentes…)</button></div>
@@ -1445,8 +1490,25 @@ function shEntregaForm({ id }) {
 const entForm = { items: {}, extras: [], sinFirmaOk: false };
 function setupEntregaForm() {
   entForm.items = {}; entForm.extras = []; entForm.sinFirmaOk = false;
-  renderEntItems();
-  $('#eTrab').addEventListener('change', () => { renderEntItems(); entForm.sinFirmaOk = false; $('#eConfirm').innerHTML = ''; });
+  const elegir = tid => {
+    $('#eTrab').value = tid || '';
+    const t = trabPorId(tid);
+    $('#eElegido').innerHTML = t ? `<div class="ent-sel"><span class="av ${esc(t.division)}" aria-hidden="true">${esc(iniciales(t.nombre))}</span><span class="ec-txt"><b>${esc(t.nombre)}</b><span>${esc((t.cargo || '') + (t.grupo ? ' · ' + t.grupo : ''))}</span></span><button type="button" class="btn ghost" data-act="ent-cambiar">Cambiar</button></div>` : '';
+    $('#eBusca').hidden = !!t; $('#eRes').innerHTML = ''; $('#eRes').hidden = true;
+    $('#eUltima').innerHTML = t ? bloqueUltima(t) : '';
+    $('#eTrabErr').hidden = true;
+    renderEntItems(); entForm.sinFirmaOk = false; $('#eConfirm').innerHTML = '';
+  };
+  entForm.elegir = elegir;
+  $('#eBuscar').addEventListener('input', () => {
+    const words = norm($('#eBuscar').value).split(/\s+/).filter(Boolean), box = $('#eRes');
+    if (!words.length) { box.innerHTML = ''; box.hidden = true; return; }
+    const res = activos().filter(t => words.every(w => norm(t.nombre).includes(w))).sort((a, b) => norm(a.nombre).localeCompare(norm(b.nombre))).slice(0, 6);
+    box.hidden = false;
+    box.innerHTML = res.length ? res.map(t => { const u = resumenEntregas(t).ult; return `<button type="button" data-act="ent-elegir" data-id="${esc(t.id)}"><span class="av ${esc(t.division)}" aria-hidden="true" style="width:36px;height:36px;font-size:12px">${esc(iniciales(t.nombre))}</span><span class="t-txt"><span class="t-main">${esc(t.nombre)}</span><span class="t-sub">${esc(t.grupo || '')}</span><span class="t-sub">${u ? 'Última: ' + esc(itemsCorto(u)) + ' · ' + esc(hace(u.fecha)) : 'Sin entregas registradas'}</span></span>${ic('chev')}</button>`; }).join('') : '<p class="sub" style="padding:8px 2px">No encontré a nadie con ese nombre.</p>';
+  });
+  $('#eBuscar').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); const b = $('#eRes button'); if (b) b.click(); } });
+  elegir($('#eTrab').value);
   padApi = makePad($('#ePad'), () => { $('#padHint').hidden = true; entForm.sinFirmaOk = false; $('#eConfirm').innerHTML = ''; });
 }
 function renderEntItems() {
@@ -1651,6 +1713,8 @@ document.addEventListener('click', async ev => {
   if (a === 'guardar-entrega') { await guardarEntrega(); return; }
   if (a === 'guardar-gasto') { await guardarGasto(d.id); return; }
 
+  if (a === 'ent-elegir') { if (entForm.elegir) entForm.elegir(d.id); return; }
+  if (a === 'ent-cambiar') { if (entForm.elegir) { entForm.elegir(''); const b = $('#eBuscar'); if (b) { b.value = ''; b.focus(); } } return; }
   if (a === 'ent-toggle') { const st = entForm.items[d.k]; st.on = !st.on; $('#eItemsErr').hidden = true; renderEntItems(); return; }
   if (a === 'ent-mas' || a === 'ent-menos') { const st = entForm.items[d.k]; st.cantidad = Math.max(1, Math.min(20, st.cantidad + (a === 'ent-mas' ? 1 : -1))); el.parentElement.querySelector('output').textContent = st.cantidad; return; }
   if (a === 'ent-extra') { entForm.extras.push({ prenda: '', talla: '', cantidad: 1 }); renderExtras(); const ins = $$('#eExtras [data-xk="prenda"]'); if (ins.length) ins[ins.length - 1].focus(); return; }
