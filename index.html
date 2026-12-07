@@ -41,6 +41,8 @@ img { max-width: 100%; }
 .as-desc { margin-left: auto; display: flex; gap: 8px; }
 .as-estado { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13.5px; }
 .as-estado .pill { font-size: 12.5px; padding: 4px 10px; }
+.as-estado .btn { margin-left: auto; }
+@media (max-width: 699px) { .as-estado .btn { margin-left: 0; width: 100%; } }
 .as-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; box-shadow: var(--shadow); }
 .as-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) auto auto; gap: 8px 14px; align-items: center; padding: 10px 16px; border-top: 1px solid var(--line); }
 .sub-h + .as-row { border-top: none; }
@@ -1578,7 +1580,7 @@ function asisDraft() {
   filas.filter(r => r.fecha === AS.fecha).forEach(r => { reg[r.trabajadorId] = r; });
   const gente = asisGente(AS.area, AS.fecha);
   const marks = {};
-  gente.forEach(t => { const r = reg[t.id]; marks[t.id] = r ? { c: r.codigo, hx: r.horasExtra ? String(r.horasExtra) : '' } : { c: codDefecto(AS.fecha), hx: '' }; });
+  gente.forEach(t => { const r = reg[t.id]; marks[t.id] = r ? { c: r.codigo, hx: r.horasExtra ? String(r.horasExtra) : '' } : { c: '', hx: '' }; });
   AS.draft = { key, marks, dirty: false, guardados: gente.filter(t => reg[t.id]).length };
   return AS.draft;
 }
@@ -1618,12 +1620,17 @@ function asisDiaHTML() {
   const gente = asisGente(AS.area, AS.fecha);
   if (!gente.length) return nav + `<div class="empty"><b>No hay personas de ${esc(ASIS_AREAS[AS.area].nombre)} para esta fecha</b><span>Revisa en Personal que estén agregadas y con su fecha de ingreso.</span></div>`;
   const estado = dr.dirty ? '<span class="pill warn">Cambios sin guardar</span>'
+    : dr.guardados && dr.guardados < gente.length ? '<span class="pill warn">Guardada incompleta</span>'
     : dr.guardados ? `<span class="pill ok">${ic('check')}Asistencia guardada</span>`
     : '<span class="pill none">Todavía no se pasa</span>';
-  const ayuda = dr.guardados ? 'Puedes corregirla y volver a guardar.'
-    : `Todos parten como “${codDefecto(AS.fecha) === 'L' ? 'Libre (domingo)' : 'Trabajó'}”. Toca solo a quien faltó o tuvo otra situación.`;
+  const sinMarca = gente.filter(t => !(dr.marks[t.id] || {}).c).length;
+  const def = codDefecto(AS.fecha);
+  const ayuda = dr.guardados && !sinMarca ? 'Puedes corregirla y volver a guardar.'
+    : sinMarca === gente.length ? 'Nadie está marcado todavía. Usa el botón para marcar a todos y después cambia solo a quien faltó.'
+    : (sinMarca === 1 ? 'Falta 1 persona por marcar.' : `Faltan ${sinMarca} personas por marcar.`);
+  const btnTodos = sinMarca ? `<button type="button" class="btn sm" data-act="asis-todos" data-v="${def}">${ic('check')}${sinMarca === gente.length ? 'Marcar a todos' : 'Marcar al resto'} “${def === 'L' ? 'Libre' : 'Trabajó'}”</button>` : '';
   const fila = t => {
-    const m = dr.marks[t.id] || (dr.marks[t.id] = { c: codDefecto(AS.fecha), hx: '' });
+    const m = dr.marks[t.id] || (dr.marks[t.id] = { c: '', hx: '' });
     return `<div class="as-row">
       <span class="av ${esc(t.division || '')}" aria-hidden="true">${esc(iniciales(t.nombre))}</span>
       <span class="as-who"><b>${esc(nombreCorto(t.nombre))}</b><span>${esc(t.cargo || '')}</span></span>
@@ -1633,9 +1640,10 @@ function asisDiaHTML() {
   };
   const cuenta = {};
   gente.forEach(t => { const c = (dr.marks[t.id] || {}).c; cuenta[c] = (cuenta[c] || 0) + 1; });
-  const resumen = ASIS_COD.filter(x => cuenta[x.c]).map(x => `<span class="as-chip">${codBtn(x, ' mini')}${cuenta[x.c]} ${esc(x.l.toLowerCase())}</span>`).join('');
+  const resumen = ASIS_COD.filter(x => cuenta[x.c]).map(x => `<span class="as-chip">${codBtn(x, ' mini')}${cuenta[x.c]} ${esc(x.l.toLowerCase())}</span>`).join('')
+    + (cuenta[''] ? `<span class="as-chip"><span class="cod mini">?</span>${cuenta['']} sin marcar</span>` : '');
   return nav + `
-  <div class="as-estado">${estado}<span class="muted">${esc(ayuda)}</span></div>
+  <div class="as-estado">${estado}<span class="muted">${esc(ayuda)}</span>${btnTodos}</div>
   <div class="as-card">${asisGrupos(AS.area, gente).map(g => `<h3 class="sub-h ${ASIS_AREAS[AS.area].div}">${ic('pin')}<span>${esc(g.titulo)}</span><span class="sub-n">${g.gente.length}</span></h3>${g.gente.map(fila).join('')}`).join('')}</div>
   <div class="as-foot"><div class="as-res">${resumen}</div><button type="button" class="btn primary" data-act="asis-guardar">${ic('check')}${dr.guardados ? 'Guardar cambios' : 'Guardar asistencia'}</button></div>
   ${asisLeyenda()}`;
@@ -1712,8 +1720,10 @@ async function guardarAsis() {
   const gente = asisGente(AS.area, AS.fecha);
   if (!gente.length) return;
   const ahora = new Date().toISOString();
+  const falta = gente.filter(t => !(dr.marks[t.id] || {}).c).length;
+  if (falta) { toast(`Falta marcar a ${falta} ${falta === 1 ? 'persona' : 'personas'}.`); return; }
   const rows = gente.map(t => {
-    const m = dr.marks[t.id] || { c: codDefecto(AS.fecha), hx: '' };
+    const m = dr.marks[t.id];
     const hx = Math.max(0, Math.min(24, Number(String(m.hx || '').replace(',', '.')) || 0));
     return { id: `a-${AS.fecha}-${t.id}`, fecha: AS.fecha, trabajadorId: t.id, codigo: m.c, horasExtra: hx, nota: '', division: t.division || '', grupo: t.grupo || '', lugar: t.lugar || '', actualizado: ahora };
   });
@@ -1735,17 +1745,109 @@ function asisFaltaHoy() {
 
 /* ---- Descargas del mes ---- */
 function asisNombreArchivo(ext) { return `asistencia-${norm(ASIS_AREAS[AS.area].nombre)}-${AS.mes}.${ext}`; }
+/* ---- Excel (.xlsx) armado a mano: zip sin comprimir + XML ---- */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+const crc32 = b => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC_T[(c ^ b[i]) & 0xFF] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+function zipStore(files) {
+  const enc = new TextEncoder(), partes = [], central = []; let off = 0;
+  const d = new Date(), dosT = (d.getHours() << 11) | (d.getMinutes() << 5) | (d.getSeconds() >> 1), dosD = ((d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate();
+  files.forEach(([nombre, texto]) => {
+    const n = enc.encode(nombre), data = enc.encode(texto), crc = crc32(data);
+    const h = new DataView(new ArrayBuffer(30));
+    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
+    h.setUint16(10, dosT, true); h.setUint16(12, dosD, true); h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true);
+    h.setUint16(26, n.length, true); h.setUint16(28, 0, true);
+    const c = new DataView(new ArrayBuffer(46));
+    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true); c.setUint16(10, 0, true);
+    c.setUint16(12, dosT, true); c.setUint16(14, dosD, true); c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true);
+    c.setUint16(28, n.length, true); c.setUint32(42, off, true);
+    partes.push(new Uint8Array(h.buffer), n, data); central.push(new Uint8Array(c.buffer), n);
+    off += 30 + n.length + data.length;
+  });
+  const tamC = central.reduce((a, x) => a + x.length, 0), e = new DataView(new ArrayBuffer(22));
+  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true); e.setUint32(12, tamC, true); e.setUint32(16, off, true);
+  const todo = [...partes, ...central, new Uint8Array(e.buffer)], out = new Uint8Array(todo.reduce((a, x) => a + x.length, 0));
+  let p = 0; todo.forEach(x => { out.set(x, p); p += x.length; });
+  return out;
+}
+const xEsc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const colL = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+// Estilos (índices de cellXfs)
+const XS = { titulo: 1, sub: 2, head: 3, nombre: 4, grupo: 5, T: 6, F: 7, L: 8, V: 9, LM: 10, vacio: 11, dom: 12, tot: 13, headDom: 14, leyenda: 2 };
+const XLSX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="5"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF5F6973"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFB42828"/><name val="Calibri"/></font></fonts>
+<fills count="10"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
+${['F2F5F7', 'D6F0DE', 'FBDEDE', 'EAEDF0', 'DBE9FC', 'FDEECD', 'E1EEF5', 'F4F4F5'].map(c => `<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD2D8DE"/></left><right style="thin"><color rgb="FFD2D8DE"/></right><top style="thin"><color rgb="FFD2D8DE"/></top><bottom style="thin"><color rgb="FFD2D8DE"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="15">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="1" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+${[3, 4, 5, 6, 7].map(f => `<xf numFmtId="0" fontId="1" fillId="${f}" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`).join('\n')}
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
+<xf numFmtId="0" fontId="0" fillId="9" borderId="1" xfId="0" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+</cellXfs>
+<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+</styleSheet>`;
+function asisXlsx(area, mes, filas) {
+  const D = asisMesDatos(area, mes, filas), nD = D.dias.length;
+  const filasX = []; let r = 0;
+  const celda = (c, v, st) => {
+    const ref = colL(c) + r;
+    if (v === '' || v == null) return `<c r="${ref}" s="${st || 0}"/>`;
+    if (typeof v === 'number') return `<c r="${ref}" s="${st || 0}"><v>${v}</v></c>`;
+    return `<c r="${ref}" s="${st || 0}" t="inlineStr"><is><t xml:space="preserve">${xEsc(v)}</t></is></c>`;
+  };
+  const fila = (cells, alto) => { r++; filasX.push(`<row r="${r}"${alto ? ` ht="${alto}" customHeight="1"` : ''}>${cells.map(([c, v, st]) => celda(c, v, st)).join('')}</row>`); };
+  const totCols = [...ASIS_COD.map(x => x.c), 'Hrs extra'], nCols = 2 + nD + totCols.length;
+  fila([[0, `Asistencia ${ASIS_AREAS[area].nombre} · ${capi(mesNombre(mes))}`, XS.titulo]], 22);
+  fila([[0, `${EMPRESA.nombre} · RUT ${EMPRESA.rut} · Generado el ${fCorta(hoyISO())}`, XS.sub]]);
+  fila([[0, '', XS.head], [1, '', XS.head], ...D.dias.map((d, i) => [2 + i, DIA_INI[diaSem(d)], diaSem(d) === 0 ? XS.headDom : XS.head]), ...totCols.map((c, i) => [2 + nD + i, '', XS.head])]);
+  fila([[0, 'Nombre', XS.head], [1, 'RUT', XS.head], ...D.dias.map((d, i) => [2 + i, +d.slice(8), diaSem(d) === 0 ? XS.headDom : XS.head]), ...totCols.map((c, i) => [2 + nD + i, c, XS.head])]);
+  D.grupos.forEach(g => {
+    fila(Array.from({ length: nCols }, (_, i) => [i, i === 0 ? g.titulo : '', XS.grupo]));
+    g.gente.forEach(t => {
+      const o = D.tot(t), reg = D.reg[t.id] || {};
+      fila([[0, t.nombre, XS.nombre], [1, t.rut || '', XS.nombre],
+        ...D.dias.map((d, i) => { const f = reg[d]; const hx = f && Number(f.horasExtra); return [2 + i, f ? f.codigo + (hx ? '+' + hxTxt(hx) : '') : '', f && XS[f.codigo] ? XS[f.codigo] : (diaSem(d) === 0 ? XS.dom : XS.vacio)]; }),
+        ...ASIS_COD.map((x, i) => [2 + nD + i, o[x.c] || 0, XS.tot]), [2 + nD + ASIS_COD.length, o.hx ? Math.round(o.hx * 10) / 10 : 0, XS.tot]], 18);
+    });
+  });
+  fila([]);
+  fila([[0, 'Códigos: ' + ASIS_COD.map(x => `${x.c} = ${x.l}`).join('   ·   ') + '   ·   "T+2" = trabajó con 2 horas extra', XS.leyenda]]);
+  const cols = `<cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="2" width="13" customWidth="1"/><col min="3" max="${2 + nD}" width="4.6" customWidth="1"/><col min="${3 + nD}" max="${2 + nD + ASIS_COD.length}" width="5.5" customWidth="1"/><col min="${nCols}" max="${nCols}" width="9" customWidth="1"/></cols>`;
+  const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="2" ySplit="4" topLeftCell="C5" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${filasX.join('')}</sheetData>
+<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>
+<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
+</worksheet>`;
+  const hoja = capi(mesNombre(mes)).slice(0, 31);
+  return zipStore([
+    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xEsc(hoja)}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'${xEsc(hoja)}'!$3:$4</definedName></definedNames></workbook>`],
+    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', XLSX_STYLES],
+    ['xl/worksheets/sheet1.xml', sheet]
+  ]);
+}
 function descargarAsisExcel() {
   const filas = S.asis[AS.mes]; if (!filas) return;
-  const D = asisMesDatos(AS.area, AS.mes, filas);
-  const rows = [[`Asistencia ${ASIS_AREAS[AS.area].nombre} · ${capi(mesNombre(AS.mes))}`], [],
-    ['Nombre', 'RUT', AS.area === 'kovacs' ? 'Sucursal' : 'Lugar', 'Cargo', ...D.dias.map(d => `${DIA_INI[diaSem(d)]} ${+d.slice(8)}`), ...ASIS_COD.map(x => x.c), 'Horas extra']];
-  D.grupos.forEach(g => g.gente.forEach(t => {
-    const o = D.tot(t), r = D.reg[t.id] || {};
-    rows.push([t.nombre, t.rut || '', g.titulo, t.cargo || '', ...D.dias.map(d => r[d] ? r[d].codigo + (Number(r[d].horasExtra) ? ` +${hxTxt(Number(r[d].horasExtra))}h` : '') : ''), ...ASIS_COD.map(x => o[x.c] || 0), hxTxt(o.hx) || 0]);
-  }));
-  rows.push([], ['Códigos: ' + ASIS_COD.map(x => `${x.c} = ${x.l}`).join(' · ')]);
-  bajar(asisNombreArchivo('csv'), csv(rows));
+  try {
+    const url = URL.createObjectURL(new Blob([asisXlsx(AS.area, AS.mes, filas)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+    const a = document.createElement('a'); a.href = url; a.download = asisNombreArchivo('xlsx'); document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 3000); toast('Excel descargado');
+  } catch (e) { console.error(e); toast('No se pudo descargar el Excel.'); }
 }
 async function descargarAsisPDF() {
   const filas = S.asis[AS.mes]; if (!filas) return;
@@ -2221,6 +2323,7 @@ document.addEventListener('click', async ev => {
   if (a === 'asis-ir-dia') { AS.modo = 'dia'; asisCambiarFecha(d.v); return; }
   if (a === 'asis-hoy') { if (!(AS.draft && AS.draft.dirty)) { AS.modo = 'dia'; AS.fecha = hoyISO(); if (ASIS_AREAS[d.v]) AS.area = d.v; AS.draft = null; } go('asistencia'); return; }
   if (a === 'asis-guardar') { await guardarAsis(); return; }
+  if (a === 'asis-todos') { const dr = AS.draft; if (dr && ASIS_K[d.v]) { Object.values(dr.marks).forEach(m => { if (!m.c) m.c = d.v; }); dr.dirty = true; refreshAsis(); } return; }
   if (a === 'asis-excel') { descargarAsisExcel(); return; }
   if (a === 'asis-pdf') { await descargarAsisPDF(); return; }
   if (a === 'stock-ingreso') { openSheet('stockIngreso', { id: d.id }); return; }
