@@ -208,3 +208,36 @@ begin
     begin execute format('alter publication supabase_realtime add table public.%I', t); exception when duplicate_object then null; end;
   end loop;
 end $$;
+
+-- ================= Asistencia (Jardineros y Kovacs) =================
+-- Una fila por persona y día. id = 'a-' || fecha || '-' || trabajador_id
+-- codigo: T trabajó, F falta, L libre, V vacaciones, LM licencia médica
+create table if not exists public.asistencia (
+  id               text primary key,
+  fecha            date not null,
+  trabajador_id    text not null,
+  codigo           text not null check (codigo in ('T', 'F', 'L', 'V', 'LM')),
+  horas_extra      numeric(4,1) not null default 0,
+  nota             text,
+  division         text,
+  grupo            text,
+  lugar            text,
+  creado           timestamptz not null default now(),
+  actualizado      timestamptz,
+  creado_por_email text default (auth.jwt() ->> 'email')
+);
+create unique index if not exists asistencia_dia_persona on public.asistencia (fecha, trabajador_id);
+alter table public.asistencia enable row level security;
+drop policy if exists "usuarios_leen" on public.asistencia;
+drop policy if exists "usuarios_crean" on public.asistencia;
+drop policy if exists "usuarios_editan" on public.asistencia;
+drop policy if exists "usuarios_borran" on public.asistencia;
+create policy "usuarios_leen" on public.asistencia for select to authenticated using (true);
+create policy "usuarios_crean" on public.asistencia for insert to authenticated with check (true);
+create policy "usuarios_editan" on public.asistencia for update to authenticated using (true) with check (true);
+create policy "usuarios_borran" on public.asistencia for delete to authenticated using (true);
+revoke all on public.asistencia from anon;
+grant select, insert, update, delete on public.asistencia to authenticated;
+do $$ begin
+  begin alter publication supabase_realtime add table public.asistencia; exception when duplicate_object then null; end;
+end $$;
