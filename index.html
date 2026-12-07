@@ -30,6 +30,30 @@ img { max-width: 100%; }
 .subareas { padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--line); }
 .sub-lbl { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 .chip.sub { min-height: 36px; font-size: 13px; }
+.st-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.st-card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; box-shadow: var(--shadow); padding: 14px; display: flex; flex-direction: column; gap: 12px; }
+.st-h { display: flex; align-items: flex-start; gap: 10px; }
+.st-color { width: 14px; height: 14px; border-radius: 50%; margin-top: 4px; flex-shrink: 0; box-shadow: 0 0 0 1px var(--line-2); }
+.st-tt { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.st-tt b { font-size: 15px; font-weight: 700; }
+.st-tt span { font-size: 12.5px; color: var(--muted); }
+.st-tot { flex-shrink: 0; font-size: 12.5px; font-weight: 700; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); }
+.st-tallas { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
+.st-t { display: flex; flex-direction: column; align-items: center; padding: 7px 4px; border-radius: 10px; border: 1px solid var(--line); }
+.st-t span { font-size: 11.5px; font-weight: 600; color: var(--muted); }
+.st-t b { font-family: var(--f-display); font-size: 19px; font-variant-numeric: tabular-nums; }
+.st-t.ok { background: var(--ok-soft); border-color: transparent; } .st-t.ok b { color: var(--ok); }
+.st-t.warn { background: var(--warn-soft); border-color: transparent; } .st-t.warn b { color: var(--warn); }
+.st-t.bad { background: var(--bad-soft); border-color: transparent; } .st-t.bad b { color: var(--bad); }
+.st-t.mini { display: inline-flex; padding: 1px 7px; } .st-t.mini b { font-size: 12px; }
+.st-acc { display: flex; gap: 8px; flex-wrap: wrap; }
+.movs { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+.mov { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 10px 14px; border: none; border-top: 1px solid var(--line); background: none; color: var(--ink); font: inherit; }
+.mov:first-child { border-top: none; }
+button.mov { cursor: pointer; } button.mov:hover { background: var(--surface-2); }
+.mov-n { flex-shrink: 0; min-width: 44px; text-align: center; font-weight: 700; font-variant-numeric: tabular-nums; padding: 4px 8px; border-radius: 8px; }
+.mov-n.mas { background: var(--ok-soft); color: var(--ok); } .mov-n.menos { background: var(--bad-soft); color: var(--bad); }
+.qty-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(90px, 1fr)); gap: 8px; }
 .ub { background: var(--surface); border: 1.5px solid var(--line-2); border-radius: 14px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; }
 .ub.reciente { border-color: var(--warn); background: var(--warn-soft); }
 .ub-h { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
@@ -486,6 +510,7 @@ canvas.pad { display: block; width: 100%; aspect-ratio: 700 / 420; background: v
       <a href="#personal" data-nav="personal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8"/><path d="M18 15c2.5.6 4 2.5 4 6"/></svg>Personal</a>
       <a href="#entregas" data-nav="entregas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z"/></svg>Entregas de ropa y EPP</a>
       <a href="#equipos" data-nav="equipos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>Equipos Kovacs</a>
+      <a href="#stock" data-nav="stock"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Stock de bodega</a>
       <a href="#gastos" data-nav="gastos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Gastos</a>
       <a href="#ajustes" data-nav="ajustes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</a>
     </nav>
@@ -507,6 +532,7 @@ canvas.pad { display: block; width: 100%; aspect-ratio: 700 / 420; background: v
     <a href="#personal" data-nav="personal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8"/><path d="M18 15c2.5.6 4 2.5 4 6"/></svg>Personal</a>
     <a href="#entregas" data-nav="entregas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z"/></svg>Entregas</a>
     <a href="#equipos" data-nav="equipos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>Equipos</a>
+    <a href="#stock" data-nav="stock"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Stock</a>
     <a href="#gastos" data-nav="gastos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Gastos</a>
   </nav>
 </div>
@@ -622,7 +648,7 @@ const CAT_COLORS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c
 const S = {
   db: null, downloads: null, conn: 'cargando',
   loaded: { t: false, e: false, g: false, c: false },
-  trab: [], entregas: [], gastos: [], equipos: [], config: DEFAULT_CONFIG,
+  trab: [], entregas: [], gastos: [], equipos: [], stockProd: [], stockMov: [], config: DEFAULT_CONFIG,
   ultimo: {}, // ultimo[trabajadorId][prendaNorm] = {fecha, talla, cantidad, id}
   view: 'inicio',
   f: { personal: { q: '', div: 'todos', grupo: '' }, entregas: { q: '', div: 'todos', grupo: '', lugar: '', modo: 'historial' }, gastos: { mes: '', div: 'todos', q: '' } },
@@ -700,7 +726,7 @@ async function guardar(fn, okMsg) {
 // Gastos está oculto por ahora (pedido del usuario, dic 2026). Cambiar a true para mostrarlo de nuevo.
 const MOSTRAR_GASTOS = false;
 document.body.classList.toggle('sin-gastos', !MOSTRAR_GASTOS);
-const VIEWS = ['inicio', 'personal', 'entregas', 'equipos', 'gastos', 'ajustes'];
+const VIEWS = ['inicio', 'personal', 'entregas', 'equipos', 'stock', 'gastos', 'ajustes'];
 function route() {
   const h = (location.hash || '').replace('#', '');
   setView(VIEWS.includes(h) ? h : 'inicio');
@@ -730,6 +756,7 @@ function renderView(full) {
   else if (S.view === 'entregas') { if (full || !$('#eList')) m.innerHTML = vEntregasShell(); refreshEntregas(); }
   else if (S.view === 'gastos') { if (full || !$('#gData')) m.innerHTML = vGastosShell(); refreshGastos(); }
   else if (S.view === 'equipos') m.innerHTML = vEquipos();
+  else if (S.view === 'stock') m.innerHTML = vStock();
   else if (S.view === 'ajustes') { if (full || !S.ajustesDirty) m.innerHTML = vAjustes(); }
 }
 const allLoaded = () => S.loaded.t && S.loaded.e && S.loaded.g && S.loaded.c;
@@ -892,6 +919,8 @@ function cardRevisar(act) {
   const sinFirma = S.entregas.filter(firmaPendiente).length;
   if (sinRev) items.push(`<button type="button" data-goto="gastos"><span class="t-ic info">${ic('receipt')}</span><span class="t-txt"><span class="t-main">${sinRev} ${sinRev === 1 ? 'factura' : 'facturas'} por revisar</span><span class="t-sub">${sinDiv ? `${sinDiv} sin división asignada` : 'Confirma categoría y división'}</span></span>${ic('chev')}</button>`);
   if (sinTallas) items.push(`<button type="button" data-goto="personal"><span class="t-ic warn">${ic('user')}</span><span class="t-txt"><span class="t-main">${sinTallas} ${sinTallas === 1 ? 'ficha' : 'fichas'} sin tallas completas</span><span class="t-sub">Agrega talla de polera, pantalón y zapato</span></span>${ic('chev')}</button>`);
+  const poco = pocoStock().length;
+  if (poco) items.push(`<button type="button" data-goto="stock"><span class="t-ic warn">${ic('box')}</span><span class="t-txt"><span class="t-main">${poco} ${poco === 1 ? 'talla' : 'tallas'} con poco stock</span><span class="t-sub">Revisa la bodega antes de que se acabe</span></span>${ic('chev')}</button>`);
   if (sinFirma) items.push(`<button type="button" data-goto="entregas" data-modo="pendientes"><span class="t-ic warn">${ic('pen')}</span><span class="t-txt"><span class="t-main">${sinFirma} ${sinFirma === 1 ? 'entrega' : 'entregas'} con firma pendiente</span><span class="t-sub">Pide al trabajador que firme</span></span>${ic('chev')}</button>`);
   return `<section class="card c-4"><div class="card-head"><h2 class="card-title">Por revisar</h2></div>
     ${items.length ? `<div class="todo">${items.join('')}</div>` : `<div class="todo"><button type="button" disabled style="cursor:default"><span class="t-ic ok">${ic('check')}</span><span class="t-txt"><span class="t-main">Todo al día</span><span class="t-sub">No hay nada pendiente por revisar</span></span></button></div>`}
@@ -1274,6 +1303,141 @@ async function guardarEquipo(id) {
   openSheet('equipoDet', { id: nid });
 }
 
+/* ================= Stock de bodega (ropa y EPP) ================= */
+const POCO_STOCK = 3;
+const tallaKey = t => String(t || '').trim().toUpperCase();
+function stockMapa() {
+  const m = {};
+  S.stockMov.forEach(x => { const a = m[x.productoId] || (m[x.productoId] = {}); const k = tallaKey(x.talla); a[k] = (a[k] || 0) + (Number(x.cantidad) || 0); });
+  return m;
+}
+const prodsActivos = () => S.stockProd.filter(p => p.activo !== false).sort((a, b) => norm(a.prenda).localeCompare(norm(b.prenda)) || norm(a.nombre).localeCompare(norm(b.nombre)));
+function tallasProd(p, mapa) {
+  const base = (Array.isArray(p.tallas) ? p.tallas : []).map(tallaKey);
+  const extra = Object.keys((mapa || stockMapa())[p.id] || {}).filter(t => !base.includes(t));
+  return base.concat(extra);
+}
+const nivelStock = n => n <= 0 ? 'bad' : n <= POCO_STOCK ? 'warn' : 'ok';
+const COLORES = { azul: '#1D4ED8', verde: '#15803D', negro: '#1F2937', gris: '#6B7280', rojo: '#B91C1C', naranjo: '#EA580C', naranja: '#EA580C', amarillo: '#CA8A04', blanco: '#F8FAFC', celeste: '#0EA5E9', cafe: '#78350F', morado: '#7C3AED' };
+const colorCss = c => COLORES[norm(c)] || 'var(--gen)';
+const resumenTallas = (p, mapa) => tallasProd(p, mapa).map(t => `${t} ${((mapa || stockMapa())[p.id] || {})[t] || 0}`).join(' · ');
+function pocoStock() {
+  const mapa = stockMapa(), out = [];
+  prodsActivos().forEach(p => tallasProd(p, mapa).forEach(t => { const n = (mapa[p.id] || {})[t] || 0; if (n <= POCO_STOCK) out.push({ p, t, n }); }));
+  return out;
+}
+const insertarMovs = rows => chk(sb.from('stock_movimientos').insert(rows.map(r => toRow(r))));
+
+function vStock() {
+  const ps = prodsActivos(), mapa = stockMapa();
+  const total = ps.reduce((a, p) => a + Object.values(mapa[p.id] || {}).reduce((b, c) => b + c, 0), 0);
+  const poco = pocoStock();
+  const card = p => {
+    const ts = tallasProd(p, mapa), tot = ts.reduce((a, t) => a + ((mapa[p.id] || {})[t] || 0), 0);
+    return `<section class="st-card">
+      <div class="st-h"><span class="st-color" style="background:${colorCss(p.color)}"></span><span class="st-tt"><b>${esc(p.nombre)}</b><span>${esc(p.prenda || '')}${p.color ? ' · ' + esc(p.color) : ''}</span></span><span class="st-tot">${tot} un.</span></div>
+      <div class="st-tallas">${ts.map(t => { const n = (mapa[p.id] || {})[t] || 0; return `<div class="st-t ${nivelStock(n)}"><span>${esc(t)}</span><b>${n}</b></div>`; }).join('')}</div>
+      <div class="st-acc"><button type="button" class="btn sm" data-act="stock-ingreso" data-id="${esc(p.id)}">${ic('plus')}Agregar</button><button type="button" class="btn sm" data-act="stock-ajuste" data-id="${esc(p.id)}">${ic('edit')}Ajustar conteo</button></div>
+    </section>`;
+  };
+  const movs = S.stockMov.slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || (b.creado || '').localeCompare(a.creado || '')).slice(0, 40);
+  const prodDe = id => S.stockProd.find(p => p.id === id) || { nombre: 'Producto eliminado' };
+  const movFila = m => {
+    const p = prodDe(m.productoId), n = Number(m.cantidad) || 0, t = trabPorId(m.trabajadorId);
+    const titulo = m.tipo === 'ingreso' ? 'Ingreso a bodega' : m.tipo === 'entrega' ? `Entrega a ${t ? nombreCorto(t.nombre) : 'trabajador'}` : 'Ajuste por conteo';
+    const tag = m.tipo === 'entrega' && m.entregaId ? `button type="button" data-act="entrega" data-id="${esc(m.entregaId)}"` : 'div';
+    return `<${tag} class="mov"><span class="mov-n ${n >= 0 ? 'mas' : 'menos'}">${n > 0 ? '+' : ''}${n}</span><span class="ec-txt"><b>${esc(titulo)}</b><span>${esc(p.nombre)} · talla ${esc(m.talla)} · ${esc(fFecha(m.fecha))}${m.nota ? ' · ' + esc(m.nota) : ''}</span></span></${tag.split(' ')[0]}>`;
+  };
+  return `
+  <div class="page-head">
+    <div><h1>Stock de bodega</h1><p class="sub">Ropa y EPP guardados. Se descuenta solo cada vez que registras una entrega.</p></div>
+    <div class="actions"><button type="button" class="btn primary" data-act="stock-nuevo">${ic('plus')}Nuevo producto</button></div>
+  </div>
+  <div class="kpis">
+    <div class="kpi"><span>Unidades en bodega</span><b>${total}</b></div>
+    <div class="kpi"><span>Productos</span><b>${ps.length}</b></div>
+    <div class="kpi"><span>Tallas con poco stock (${POCO_STOCK} o menos)</span><b>${poco.length}</b></div>
+  </div>
+  ${ps.length ? `<div class="st-grid">${ps.map(card).join('')}</div>` : `<div class="empty"><b>Todavía no hay productos en bodega</b><span>Agrega el primero con “Nuevo producto”.</span></div>`}
+  <p class="sub leyenda"><span class="st-t ok mini"><b>10</b></span> hay stock · <span class="st-t warn mini"><b>3</b></span> quedan pocos · <span class="st-t bad mini"><b>0</b></span> sin stock</p>
+  <h2 class="section-t" style="margin-top:4px">Movimientos recientes</h2>
+  ${movs.length ? `<div class="movs">${movs.map(movFila).join('')}</div>` : '<p class="sub">Todavía no hay movimientos.</p>'}`;
+}
+
+const qtyGrid = (tallas, valores, pref) => `<div class="qty-grid">${tallas.map((t, i) => `<div class="field"><label for="${pref}${i}" class="hint">Talla ${esc(t)}</label><input class="inp" id="${pref}${i}" data-talla="${esc(t)}" type="number" min="0" inputmode="numeric" value="${valores && valores[t] != null ? esc(valores[t]) : ''}" placeholder="0"></div>`).join('')}</div>`;
+const leerQty = box => $$('input[data-talla]', box).map(x => ({ talla: x.dataset.talla, n: x.value === '' ? null : Math.max(0, Math.round(Number(x.value) || 0)) }));
+
+function shStockNuevo() {
+  const prendasOpc = prendas().map(p => p.nombre);
+  return sheetTop('Nuevo producto') + `
+  <form class="sheet-body form" id="fStockNuevo" novalidate>
+    <div class="field"><label for="snNombre">Nombre del producto</label><input class="inp" id="snNombre" placeholder="Ej: Polera azul con logo Full Cleaner" data-focus><span class="err" id="eSn" hidden></span></div>
+    <div class="grid2">
+      <div class="field"><label for="snPrenda">Tipo de prenda</label><select class="inp" id="snPrenda">${prendasOpc.map(n => `<option>${esc(n)}</option>`).join('')}<option value="">Otro</option></select><span class="hint">Con esto se descuenta solo al entregar esa prenda.</span></div>
+      <div class="field"><label for="snColor">Color</label><input class="inp" id="snColor" placeholder="Ej: Azul"></div>
+    </div>
+    <div class="field"><label for="snTallas">Tallas (separadas por coma)</label><input class="inp" id="snTallas" value="S, M, L, XL, XXL"></div>
+    <section class="field"><span class="lbl">Cantidad que hay hoy en bodega</span><div id="snQty">${qtyGrid(['S', 'M', 'L', 'XL', 'XXL'], null, 'snq')}</div></section>
+    <div class="field"><label for="snNota">Nota (opcional)</label><input class="inp" id="snNota" placeholder="Ej: pedido de diciembre"></div>
+  </form>
+  <div class="sheet-foot"><button type="button" class="btn" data-act="cerrar">Cancelar</button><button type="button" class="btn primary" data-act="guardar-stock-nuevo">${ic('check')}Guardar producto</button></div>`;
+}
+function shStockIngreso({ id }) {
+  const p = S.stockProd.find(x => x.id === id); if (!p) return sheetTop('Agregar stock') + '<div class="sheet-body"><div class="empty">Producto no encontrado.</div></div>';
+  return sheetTop('Agregar stock') + `
+  <form class="sheet-body form" novalidate>
+    <div class="ub"><span class="ub-t">Producto</span><div class="ub-fecha">${esc(p.nombre)}</div><span class="sub">Hoy hay: ${esc(resumenTallas(p))}</span></div>
+    <section class="field"><span class="lbl">¿Cuántas unidades llegan o se suman de cada talla?</span><div id="siQty">${qtyGrid(tallasProd(p), null, 'siq')}</div></section>
+    <div class="grid2">
+      <div class="field"><label for="siFecha">Fecha</label><input class="inp" type="date" id="siFecha" value="${hoyISO()}"></div>
+      <div class="field"><label for="siNota">Nota (opcional)</label><input class="inp" id="siNota" placeholder="Ej: pedido nuevo, conteo bodega"></div>
+    </div>
+  </form>
+  <div class="sheet-foot"><button type="button" class="btn" data-act="cerrar">Cancelar</button><button type="button" class="btn primary" data-act="guardar-stock-ingreso" data-id="${esc(p.id)}">${ic('check')}Sumar al stock</button></div>`;
+}
+function shStockAjuste({ id }) {
+  const p = S.stockProd.find(x => x.id === id); if (!p) return sheetTop('Ajustar conteo') + '<div class="sheet-body"><div class="empty">Producto no encontrado.</div></div>';
+  const mapa = stockMapa(), ts = tallasProd(p, mapa), vals = {}; ts.forEach(t => { vals[t] = (mapa[p.id] || {})[t] || 0; });
+  return sheetTop('Ajustar conteo') + `
+  <form class="sheet-body form" novalidate>
+    <div class="ub"><span class="ub-t">Producto</span><div class="ub-fecha">${esc(p.nombre)}</div><span class="sub">Escribe cuántas unidades hay de verdad en la bodega. La app corrige la diferencia y deja registro del ajuste.</span></div>
+    <section class="field"><span class="lbl">Cantidad real por talla</span><div id="saQty">${qtyGrid(ts, vals, 'saq')}</div></section>
+    <div class="field"><label for="saNota">Nota (opcional)</label><input class="inp" id="saNota" value="Conteo de bodega"></div>
+  </form>
+  <div class="sheet-foot"><button type="button" class="btn" data-act="cerrar">Cancelar</button><button type="button" class="btn primary" data-act="guardar-stock-ajuste" data-id="${esc(p.id)}">${ic('check')}Guardar conteo</button></div>`;
+}
+
+async function guardarStockNuevo() {
+  const nombre = $('#snNombre').value.trim(), err = $('#eSn');
+  err.textContent = nombre ? '' : 'Escribe el nombre del producto.'; err.hidden = !!nombre;
+  if (!nombre) return;
+  const tallas = [...new Set($('#snTallas').value.split(',').map(tallaKey).filter(Boolean))];
+  if (!tallas.length) { toast('Escribe al menos una talla.'); return; }
+  const pid = uid('p-'), ahora = new Date().toISOString();
+  const prod = { nombre, prenda: $('#snPrenda').value, color: $('#snColor').value.trim(), tallas, activo: true, creado: ahora };
+  const ok = await guardar(() => S.db.doc('stock_productos/' + pid).set(prod));
+  if (!ok) return;
+  S.stockProd.push(Object.assign({ id: pid }, prod));
+  const movs = leerQty($('#snQty')).filter(x => x.n).map(x => ({ id: uid('m-'), fecha: hoyISO(), productoId: pid, talla: x.talla, cantidad: x.n, tipo: 'ingreso', nota: $('#snNota').value.trim(), creado: ahora }));
+  if (movs.length) { const ok2 = await guardar(() => insertarMovs(movs)); if (ok2) S.stockMov.push(...movs); }
+  toast('Producto agregado'); closeSheet(); renderView(false);
+}
+async function guardarStockIngreso(pid) {
+  const ahora = new Date().toISOString(), fecha = $('#siFecha').value || hoyISO(), nota = $('#siNota').value.trim();
+  const movs = leerQty($('#siQty')).filter(x => x.n).map(x => ({ id: uid('m-'), fecha, productoId: pid, talla: x.talla, cantidad: x.n, tipo: 'ingreso', nota, creado: ahora }));
+  if (!movs.length) { toast('Escribe al menos una cantidad.'); return; }
+  const ok = await guardar(() => insertarMovs(movs), 'Stock actualizado');
+  if (ok) { S.stockMov.push(...movs); closeSheet(); renderView(false); }
+}
+async function guardarStockAjuste(pid) {
+  const mapa = stockMapa(), ahora = new Date().toISOString(), nota = $('#saNota').value.trim() || 'Conteo de bodega';
+  const movs = leerQty($('#saQty')).filter(x => x.n !== null).map(x => ({ x, dif: x.n - ((mapa[pid] || {})[x.talla] || 0) })).filter(y => y.dif !== 0)
+    .map(y => ({ id: uid('m-'), fecha: hoyISO(), productoId: pid, talla: y.x.talla, cantidad: y.dif, tipo: 'ajuste', nota, creado: ahora }));
+  if (!movs.length) { toast('No hay diferencias: el stock ya coincide.'); closeSheet(); return; }
+  const ok = await guardar(() => insertarMovs(movs), 'Conteo guardado');
+  if (ok) { S.stockMov.push(...movs); closeSheet(); renderView(false); }
+}
+
 /* ================= Vista: Ajustes ================= */
 function vAjustes() {
   const c = cfg();
@@ -1338,6 +1502,9 @@ function renderSheet() {
   else if (kind === 'facturas') p.innerHTML = shFacturas();
   else if (kind === 'equipo') p.innerHTML = shEquipo(args);
   else if (kind === 'equipoDet') p.innerHTML = shEquipoDet(args);
+  else if (kind === 'stockNuevo') p.innerHTML = shStockNuevo();
+  else if (kind === 'stockIngreso') p.innerHTML = shStockIngreso(args);
+  else if (kind === 'stockAjuste') p.innerHTML = shStockAjuste(args);
   const b = $('.sheet-body', p); if (b) b.scrollTop = keep;
 }
 const sheetTop = (titulo, extra) => `<div class="sheet-top"><h2 id="sheetTitle">${esc(titulo)}</h2><div style="display:flex;gap:4px;align-items:center">${extra || ''}<button type="button" class="icon-btn" data-act="cerrar" aria-label="Cerrar">${ic('x')}</button></div></div>`;
@@ -1511,6 +1678,17 @@ function setupEntregaForm() {
   elegir($('#eTrab').value);
   padApi = makePad($('#ePad'), () => { $('#padHint').hidden = true; entForm.sinFirmaOk = false; $('#eConfirm').innerHTML = ''; });
 }
+// Selector "Sale del stock" para una prenda (si hay productos de ese tipo en bodega)
+function selProd(p, k, st, i) {
+  const prods = prodsActivos().filter(x => norm(x.prenda) === k);
+  if (!prods.length) return '';
+  const mapa = stockMapa();
+  if (st.prodId === undefined) {
+    const conStock = prods.find(x => ((mapa[x.id] || {})[tallaKey(st.talla)] || 0) > 0);
+    st.prodId = (conStock || prods[0]).id;
+  }
+  return `<div class="field" style="flex:1 1 100%"><label for="ip${i}" class="hint">Sale del stock</label><select class="inp" id="ip${i}" data-ent-prod data-k="${esc(k)}">${prods.map(x => `<option value="${esc(x.id)}"${x.id === st.prodId ? ' selected' : ''}>${esc(x.nombre)} — ${esc(resumenTallas(x, mapa))}</option>`).join('')}<option value=""${st.prodId === '' ? ' selected' : ''}>No descontar del stock</option></select></div>`;
+}
 function renderEntItems() {
   const t = trabPorId($('#eTrab').value);
   const box = $('#eItems'); if (!box) return;
@@ -1525,7 +1703,7 @@ function renderEntItems() {
     return `<div class="item${st.on ? ' on' : ''}" data-item="${esc(k)}">
       <button type="button" class="item-top" data-act="ent-toggle" data-k="${esc(k)}" aria-pressed="${st.on}"><span class="check">${st.on ? `<svg class="i" viewBox="0 0 24 24" aria-hidden="true" style="width:16px;height:16px;stroke-width:3">${ICON.check}</svg>` : ''}</span><span class="item-txt"><b>${esc(p.nombre)}</b><span class="${t && u && e.k === 'warn' ? 'warn' : ''}">${esc(hint)}</span></span>${t && u && e.k === 'warn' ? `<span class="pill warn">${esc(e.t)}</span>` : ''}</button>
       ${st.on && t && u && e.k === 'warn' ? `<p class="warn-note">Se le entregó ${esc(hace(u.fecha))}. Entrégalo solo si es urgente y anota el motivo en la nota.</p>` : ''}
-      ${st.on ? `<div class="item-opts"><div class="field"><label for="it${i}" class="hint">Talla</label><input class="inp" id="it${i}" data-k="${esc(k)}" data-ent-talla value="${esc(st.talla)}" placeholder="${p.talla ? '' : 'Opcional'}"></div>
+      ${st.on ? `<div class="item-opts">${selProd(p, k, st, i)}<div class="field"><label for="it${i}" class="hint">Talla</label><input class="inp" id="it${i}" data-k="${esc(k)}" data-ent-talla value="${esc(st.talla)}" placeholder="${p.talla ? '' : 'Opcional'}"></div>
         <div class="stepper"><button type="button" data-act="ent-menos" data-k="${esc(k)}" aria-label="Uno menos">−</button><output aria-live="polite">${st.cantidad}</output><button type="button" data-act="ent-mas" data-k="${esc(k)}" aria-label="Uno más">+</button></div></div>` : ''}
     </div>`;
   }).join('');
@@ -1572,7 +1750,7 @@ function shEntregaDet({ id, confirm }) {
   return sheetTop('Entrega del ' + fCorta(e.fecha)) + `
   <div class="sheet-body">
     <div class="prof"><span class="av ${esc(t ? t.division : '')}" aria-hidden="true">${esc(iniciales(t ? t.nombre : e.trabajadorNombre))}</span><div><h3>${esc(t ? t.nombre : e.trabajadorNombre || '—')}</h3><div class="meta">${esc(fFecha(e.fecha))} · ${esc(hace(e.fecha))}</div></div></div>
-    <div class="ult">${(e.items || []).map(i => `<div><span class="u-txt"><b>${esc(i.prenda)}</b><span>${i.talla ? 'Talla ' + esc(i.talla) : 'Sin talla'}</span></span><b class="num">× ${esc(i.cantidad || 1)}</b></div>`).join('')}</div>
+    <div class="ult">${(e.items || []).map(i => `<div><span class="u-txt"><b>${esc(i.prenda)}</b><span>${i.producto ? esc(i.producto) + ' · ' : ''}${i.talla ? 'Talla ' + esc(i.talla) : 'Sin talla'}</span></span><b class="num">× ${esc(i.cantidad || 1)}</b></div>`).join('')}</div>
     <section style="display:flex;flex-direction:column;gap:8px"><h4 class="section-t" style="margin:0">Firma</h4>${e.firma
       ? firmaSVG(e.firma, 'firma-big') + (e.firmadoEl ? `<p class="sub" style="font-size:12.5px">Firmada el ${esc(horaLocal(e.firmadoEl))}</p>` : '')
         + `<button type="button" class="btn primary big block" data-act="pdf-entrega" data-id="${esc(e.id)}">${ic('dl')}Descargar comprobante (PDF)</button><p class="sub" style="font-size:12.5px;margin-top:-2px">Registro de Entrega de EPP con el logo de Full Cleaner, los datos del trabajador y su firma.</p>`
@@ -1659,6 +1837,12 @@ document.addEventListener('click', async ev => {
   if (a === 'nuevo-gasto') { openSheet('gasto', {}); wireGasto(); return; }
   if (a === 'como-facturas') { openSheet('facturas'); return; }
   if (a === 'nuevo-equipo') { openSheet('equipo', {}); return; }
+  if (a === 'stock-nuevo') { openSheet('stockNuevo', {}); return; }
+  if (a === 'stock-ingreso') { openSheet('stockIngreso', { id: d.id }); return; }
+  if (a === 'stock-ajuste') { openSheet('stockAjuste', { id: d.id }); return; }
+  if (a === 'guardar-stock-nuevo') { await guardarStockNuevo(); return; }
+  if (a === 'guardar-stock-ingreso') { await guardarStockIngreso(d.id); return; }
+  if (a === 'guardar-stock-ajuste') { await guardarStockAjuste(d.id); return; }
   if (a === 'editar-equipo') { openSheet('equipo', { id: d.id }); return; }
   if (a === 'equipo-det') { openSheet('equipoDet', { id: d.id }); return; }
   if (a === 'guardar-equipo') { await guardarEquipo(d.id); return; }
@@ -1706,7 +1890,7 @@ document.addEventListener('click', async ev => {
     return;
   }
   if (a === 'confirmar-eliminar-trab') { const ok = await guardar(() => S.db.doc('trabajadores/' + d.id).delete(), 'Ficha eliminada'); if (ok) closeSheet(); return; }
-  if (a === 'confirmar-eliminar-entrega') { const ok = await guardar(() => S.db.doc('entregas/' + d.id).delete(), 'Entrega eliminada'); if (ok) closeSheet(); return; }
+  if (a === 'confirmar-eliminar-entrega') { const ok = await guardar(() => S.db.doc('entregas/' + d.id).delete(), 'Entrega eliminada'); if (ok) { if (S.stockMov.some(m => m.entregaId === d.id)) { await guardar(() => chk(sb.from('stock_movimientos').delete().eq('entrega_id', d.id))); S.stockMov = S.stockMov.filter(m => m.entregaId !== d.id); } closeSheet(); } return; }
   if (a === 'confirmar-eliminar-gasto') { const ok = await guardar(() => S.db.doc('gastos/' + d.id).delete(), 'Factura eliminada'); if (ok) closeSheet(); return; }
 
   if (a === 'guardar-trabajador') { await guardarTrabajador(d.id); return; }
@@ -1753,6 +1937,7 @@ document.addEventListener('click', async ev => {
 document.addEventListener('input', ev => {
   const t = ev.target;
   if (t.id === 'qPanel') renderQRes();
+  else if (t.id === 'snTallas') { const prev = {}; leerQty($('#snQty')).forEach(x => { prev[x.talla] = x.n; }); $('#snQty').innerHTML = qtyGrid([...new Set(t.value.split(',').map(tallaKey).filter(Boolean))], prev, 'snq'); }
   else if (t.id === 'pQ') { S.f.personal.q = t.value; refreshPersonal(); }
   else if (t.id === 'eQ') { S.f.entregas.q = t.value; refreshEntregas(); }
   else if (t.id === 'gQ') { S.f.gastos.q = t.value; refreshGastos(); }
@@ -1766,6 +1951,7 @@ document.addEventListener('change', ev => {
   else if (t.id === 'gMes') { S.f.gastos.mes = t.value; refreshGastos(); }
   else if (t.id === 'eDiv') { S.f.entregas.div = t.value; S.f.entregas.grupo = ''; S.f.entregas.lugar = ''; refreshEntregas(); }
   else if (t.id === 'eArea') { const [g, l] = t.value.split('|'); S.f.entregas.grupo = g || ''; S.f.entregas.lugar = l || ''; refreshEntregas(); }
+  else if (t.dataset && t.dataset.entProd !== undefined) { const st = entForm.items[t.dataset.k]; if (st) st.prodId = t.value; }
   else if (t.id === 'tRut') { if (rutValido(t.value)) t.value = rutFormato(t.value); }
   else if (S.view === 'ajustes' && t.closest && t.closest('#main')) S.ajustesDirty = true;
 });
@@ -1816,7 +2002,15 @@ async function guardarEntrega() {
   const tid = $('#eTrab').value; const t = trabPorId(tid);
   $('#eTrabErr').hidden = !!t; $('#eTrabErr').textContent = t ? '' : 'Elige al trabajador.';
   const items = [];
-  prendasDe(t && t.division).forEach(p => { const st = entForm.items[norm(p.nombre)]; if (st && st.on) items.push({ prenda: p.nombre, talla: (st.talla || '').trim(), cantidad: st.cantidad }); });
+  let faltaTalla = '';
+  prendasDe(t && t.division).forEach(p => {
+    const st = entForm.items[norm(p.nombre)]; if (!st || !st.on) return;
+    const it = { prenda: p.nombre, talla: (st.talla || '').trim(), cantidad: st.cantidad };
+    const prod = st.prodId ? S.stockProd.find(x => x.id === st.prodId) : null;
+    if (prod) { it.productoId = prod.id; it.producto = prod.nombre; if (!it.talla) faltaTalla = p.nombre; }
+    items.push(it);
+  });
+  if (faltaTalla) { toast(`Escribe la talla de ${faltaTalla} para descontarla del stock.`); return; }
   entForm.extras.forEach(x => { if (x.prenda.trim()) items.push({ prenda: x.prenda.trim(), talla: (x.talla || '').trim(), cantidad: x.cantidad }); });
   $('#eItemsErr').hidden = !!items.length; $('#eItemsErr').textContent = items.length ? '' : 'Marca al menos una cosa entregada.';
   if (!t || !items.length) { toast('Falta completar la entrega.'); return; }
@@ -1832,6 +2026,9 @@ async function guardarEntrega() {
   const nid = uid('e-');
   const done = await guardar(() => S.db.doc('entregas/' + nid).set(data), 'Entrega registrada');
   if (!done) return;
+  // Descontar del stock de bodega
+  const movs = items.filter(i => i.productoId).map(i => ({ id: uid('m-'), fecha, productoId: i.productoId, talla: tallaKey(i.talla), cantidad: -(Number(i.cantidad) || 1), tipo: 'entrega', entregaId: nid, trabajadorId: t.id, nota: '', creado: new Date().toISOString() }));
+  if (movs.length && await guardar(() => insertarMovs(movs))) S.stockMov.push(...movs);
   // Guardar en la ficha la talla entregada (polera, pantalón, zapato)
   const tallas = Object.assign({}, t.tallas || {}); let cambio = false;
   items.forEach(it => {
@@ -2017,7 +2214,7 @@ async function generarComprobante(e) {
   (e.items || []).forEach(i => {
     y += 6.5;
     doc.text(String(i.cantidad || 1), cx[0] + 3, y);
-    doc.text(String(i.prenda || ''), cx[1] + 3, y);
+    doc.text(doc.splitTextToSize(String(i.producto || i.prenda || ''), cx[2] - cx[1] - 6)[0], cx[1] + 3, y);
     doc.text(String(i.talla || '—'), cx[2] + 3, y);
     doc.setDrawColor(225, 230, 235); doc.setLineWidth(0.2); doc.line(M, y + 2.5, W - M, y + 2.5);
   });
@@ -2144,9 +2341,10 @@ function reloadSoon(ms) { clearTimeout(reloadTimer); reloadTimer = setTimeout(()
 async function cargarTodo() {
   if (!S.session) return;
   try {
-    const [c, t, e, g, q] = await Promise.all([
+    const [c, t, e, g, q, sp, sm] = await Promise.all([
       sb.from('config').select('*').eq('id', 'general').maybeSingle(),
-      fetchAll('trabajadores'), fetchAll('entregas'), fetchAll('gastos'), fetchAll('equipos').catch(err => { console.error(err); return []; })
+      fetchAll('trabajadores'), fetchAll('entregas'), fetchAll('gastos'), fetchAll('equipos').catch(err => { console.error(err); return []; }),
+      fetchAll('stock_productos').catch(err => { console.error(err); return []; }), fetchAll('stock_movimientos').catch(err => { console.error(err); return []; })
     ]);
     if (c.error) throw c.error;
     S.config = c.data && c.data.data ? Object.assign({}, DEFAULT_CONFIG, c.data.data) : DEFAULT_CONFIG;
@@ -2155,6 +2353,8 @@ async function cargarTodo() {
     rebuildUltimo();
     S.gastos = g.map(fromRow);
     S.equipos = q.map(fromRow);
+    S.stockProd = sp.map(fromRow);
+    S.stockMov = sm.map(fromRow);
     S.loaded = { t: true, e: true, g: true, c: true };
     setConn('ok'); onData();
   } catch (err) {
@@ -2170,7 +2370,7 @@ function escucharCambios() {
   canal = sb.channel('cambios-full-cleaner').on('postgres_changes', { event: '*', schema: 'public' }, () => reloadSoon(500)).subscribe();
 }
 function mostrarLogin() {
-  S.session = null; S.db = null; S.loaded = { t: false, e: false, g: false, c: false }; S.trab = []; S.entregas = []; S.gastos = []; S.equipos = []; S.ultimo = {};
+  S.session = null; S.db = null; S.loaded = { t: false, e: false, g: false, c: false }; S.trab = []; S.entregas = []; S.gastos = []; S.equipos = []; S.stockProd = []; S.stockMov = []; S.ultimo = {};
   if (canal) { sb.removeChannel(canal); canal = null; }
   if (S.sheet) closeSheet();
   $('#appShell').hidden = true; $('#login').hidden = false;

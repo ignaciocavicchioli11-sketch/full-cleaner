@@ -163,3 +163,48 @@ grant select, insert, update, delete on public.equipos to authenticated;
 do $$ begin
   begin alter publication supabase_realtime add table public.equipos; exception when duplicate_object then null; end;
 end $$;
+-- Stock de bodega: productos (con sus tallas) y movimientos (ingresos, entregas, ajustes)
+create table if not exists public.stock_productos (
+  id          text primary key,
+  nombre      text not null,
+  prenda      text,
+  color       text,
+  tallas      jsonb not null default '[]'::jsonb,
+  activo      boolean not null default true,
+  creado      timestamptz not null default now(),
+  actualizado timestamptz
+);
+create table if not exists public.stock_movimientos (
+  id               text primary key,
+  fecha            date not null,
+  producto_id      text not null references public.stock_productos(id) on delete cascade,
+  talla            text not null,
+  cantidad         integer not null,
+  tipo             text not null check (tipo in ('ingreso', 'entrega', 'ajuste')),
+  entrega_id       text,
+  trabajador_id    text,
+  nota             text,
+  origen           text,
+  creado           timestamptz not null default now(),
+  creado_por_email text default (auth.jwt() ->> 'email')
+);
+create index if not exists stock_mov_producto_idx on public.stock_movimientos (producto_id, talla);
+create index if not exists stock_mov_entrega_idx on public.stock_movimientos (entrega_id);
+do $$
+declare t text;
+begin
+  foreach t in array array['stock_productos', 'stock_movimientos'] loop
+    execute format('alter table public.%I enable row level security', t);
+    execute format('drop policy if exists "usuarios_leen" on public.%I', t);
+    execute format('drop policy if exists "usuarios_crean" on public.%I', t);
+    execute format('drop policy if exists "usuarios_editan" on public.%I', t);
+    execute format('drop policy if exists "usuarios_borran" on public.%I', t);
+    execute format('create policy "usuarios_leen" on public.%I for select to authenticated using (true)', t);
+    execute format('create policy "usuarios_crean" on public.%I for insert to authenticated with check (true)', t);
+    execute format('create policy "usuarios_editan" on public.%I for update to authenticated using (true) with check (true)', t);
+    execute format('create policy "usuarios_borran" on public.%I for delete to authenticated using (true)', t);
+    execute format('revoke all on public.%I from anon', t);
+    execute format('grant select, insert, update, delete on public.%I to authenticated', t);
+    begin execute format('alter publication supabase_realtime add table public.%I', t); exception when duplicate_object then null; end;
+  end loop;
+end $$;
