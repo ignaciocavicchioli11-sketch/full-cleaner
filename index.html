@@ -75,7 +75,15 @@ span.cod { cursor: default; }
 .as-tabla thead button:hover:not(:disabled) { background: var(--accent-soft); }
 .as-tabla thead button:disabled { opacity: .4; cursor: default; }
 .as-tabla th.hoy button { box-shadow: inset 0 -2px 0 var(--accent); }
-.as-tabla .dom { background: var(--surface-2); }
+.as-tabla th.dom button, .as-tabla th.dom button span { color: #C62828; }
+.as-titulo { padding: 12px 14px 8px; font-weight: 700; font-size: 14px; letter-spacing: .02em; text-align: center; position: sticky; left: 0; }
+.as-tabla .as-x { font-size: 12px; color: var(--muted); padding: 4px 10px; text-align: center; }
+.as-tabla thead .as-x { color: var(--ink); font-weight: 700; }
+.as-tabla td.as-c { font-weight: 600; min-width: 26px; border-left: 1px solid var(--line); }
+.c-L, .lg-c.c-L { background: color-mix(in srgb, #E8909A 45%, var(--surface)); color: #C00000; font-weight: 700; }
+.lg-c { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 4px; border: 1px solid var(--line-2); border-radius: 4px; font-weight: 700; font-size: 11.5px; background: var(--surface); color: var(--ink); }
+.lg-c.big { min-width: 44px; height: 40px; font-size: 18px; border-radius: 8px; margin-bottom: 4px; }
+.as-libre { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 13.5px; color: var(--muted); }
 .as-tabla .as-n { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; padding: 6px 10px; font-weight: 600; min-width: 150px; border-right: 1px solid var(--line); }
 .as-tabla thead .as-n { z-index: 2; background: var(--surface-2); }
 .as-tabla .tot { font-weight: 700; min-width: 32px; background: var(--surface-2); }
@@ -1557,6 +1565,15 @@ const asisGente = (area, fecha) => S.trab.filter(t => ASIS_AREAS[area].incluye(t
   && (!t.fechaIngreso || t.fechaIngreso <= fecha)
   && (t.activo !== false || (t.fechaBaja && t.fechaBaja > fecha)));
 
+// Días libres fijos (no se trabaja): domingo en Kovacs; sábado en sucursales que no abren ese día.
+// Se muestran como L en rojo sin tener que marcarlos.
+const SAB_LIBRE_KOV = ['kovacs bustamante', 'kovacs seminario pre entrega'];
+const diaLibre = (t, f) => { const w = diaSem(f); return t.division === 'kovacs' && (w === 0 || (w === 6 && SAB_LIBRE_KOV.includes(norm(t.grupo)))); };
+const asisGenteDia = (area, fecha) => asisGente(area, fecha).filter(t => !diaLibre(t, fecha));
+// Letras que se marcan a mano: en Kovacs la L no se marca (sale sola en los días libres)
+const codsArea = area => area === 'kovacs' ? ASIS_COD.filter(x => x.c !== 'L') : ASIS_COD;
+const activoEn = (t, f) => (!t.fechaIngreso || t.fechaIngreso <= f) && (t.activo !== false || !t.fechaBaja || t.fechaBaja > f);
+
 function asisGrupos(area, gente) {
   const A = ASIS_AREAS[area];
   const keys = [...new Set(gente.map(A.sub))];
@@ -1578,7 +1595,7 @@ function asisDraft() {
   if (!filas) return null;
   const reg = {};
   filas.filter(r => r.fecha === AS.fecha).forEach(r => { reg[r.trabajadorId] = r; });
-  const gente = asisGente(AS.area, AS.fecha);
+  const gente = asisGenteDia(AS.area, AS.fecha);
   const marks = {};
   gente.forEach(t => { const r = reg[t.id]; marks[t.id] = r ? { c: r.codigo, hx: r.horasExtra ? String(r.horasExtra) : '' } : { c: '', hx: '' }; });
   AS.draft = { key, marks, dirty: false, guardados: gente.filter(t => reg[t.id]).length };
@@ -1605,7 +1622,9 @@ function refreshAsis() {
   box.innerHTML = AS.modo === 'dia' ? asisDiaHTML() : asisMesHTML();
 }
 const codBtn = (x, extra) => `<span class="cod ${x.k}${extra || ''}">${x.c}</span>`;
-const asisLeyenda = () => `<div class="legend as-leg">${ASIS_COD.map(x => `<span>${codBtn(x, ' mini')}${esc(x.l)}</span>`).join('')}</div>`;
+const asisLeyenda = area => `<div class="legend as-leg">${codsArea(area).map(x => `<span>${codBtn(x, ' mini')}${esc(x.l)}</span>`).join('')}${area === 'kovacs' ? '<span><span class="lg-c c-L">L</span>Libre (domingos, y sábados en Bustamante y Seminario Pre entrega)</span>' : ''}</div>`;
+// Leyenda del resumen mensual, con el mismo estilo de la planilla
+const leyendaMes = area => `<div class="legend as-leg">${['L', ...codsArea(area).map(x => x.c).filter(c => c !== 'L')].map(c => `<span><span class="lg-c c-${c}">${c}</span>${esc(ASIS_K[c].l)}</span>`).join('')}</div>`;
 
 function asisDiaHTML() {
   const hoy = hoyISO();
@@ -1617,8 +1636,13 @@ function asisDiaHTML() {
   </div>`;
   const dr = asisDraft();
   if (!dr) return nav + '<p class="loading">Cargando asistencia…</p>';
-  const gente = asisGente(AS.area, AS.fecha);
+  const gente = asisGenteDia(AS.area, AS.fecha);
+  const libres = asisGente(AS.area, AS.fecha).filter(t => diaLibre(t, AS.fecha));
+  const esDom = diaSem(AS.fecha) === 0;
+  const sucsLibres = [...new Set(libres.map(t => sucCorta(t.grupo)))].join(' y ');
+  if (!gente.length && libres.length) return nav + `<div class="empty"><span class="lg-c c-L big">L</span><b>Día libre${esDom ? ': los domingos no se trabaja' : ''}</b><span>No hay que pasar asistencia. En el resumen del mes queda como L (libre).</span></div>`;
   if (!gente.length) return nav + `<div class="empty"><b>No hay personas de ${esc(ASIS_AREAS[AS.area].nombre)} para esta fecha</b><span>Revisa en Personal que estén agregadas y con su fecha de ingreso.</span></div>`;
+  const notaLibre = libres.length ? `<p class="as-libre"><span class="lg-c c-L">L</span><span><b>Día libre en ${esc(sucsLibres)}</b> (los sábados no trabajan): ${libres.length} ${libres.length === 1 ? 'persona queda' : 'personas quedan'} como L automáticamente.</span></p>` : '';
   const estado = dr.dirty ? '<span class="pill warn">Cambios sin guardar</span>'
     : dr.guardados && dr.guardados < gente.length ? '<span class="pill warn">Guardada incompleta</span>'
     : dr.guardados ? `<span class="pill ok">${ic('check')}Asistencia guardada</span>`
@@ -1634,7 +1658,7 @@ function asisDiaHTML() {
     return `<div class="as-row">
       <span class="av ${esc(t.division || '')}" aria-hidden="true">${esc(iniciales(t.nombre))}</span>
       <span class="as-who"><b>${esc(nombreCorto(t.nombre))}</b><span>${esc(t.cargo || '')}</span></span>
-      <span class="as-cods" role="group" aria-label="Asistencia de ${esc(t.nombre)}">${ASIS_COD.map(x => `<button type="button" class="cod ${x.k}" data-act="asis-cod" data-id="${esc(t.id)}" data-v="${x.c}" aria-pressed="${m.c === x.c}" title="${esc(x.l)}">${x.c}</button>`).join('')}</span>
+      <span class="as-cods" role="group" aria-label="Asistencia de ${esc(t.nombre)}">${codsArea(AS.area).map(x => `<button type="button" class="cod ${x.k}" data-act="asis-cod" data-id="${esc(t.id)}" data-v="${x.c}" aria-pressed="${m.c === x.c}" title="${esc(x.l)}">${x.c}</button>`).join('')}</span>
       <label class="as-hx"><span>Hrs extra</span><input class="inp" type="number" min="0" max="24" step="0.5" inputmode="decimal" data-asis-hx data-id="${esc(t.id)}" value="${esc(m.hx)}" placeholder="0"></label>
     </div>`;
   };
@@ -1645,8 +1669,9 @@ function asisDiaHTML() {
   return nav + `
   <div class="as-estado">${estado}<span class="muted">${esc(ayuda)}</span>${btnTodos}</div>
   <div class="as-card">${asisGrupos(AS.area, gente).map(g => `<h3 class="sub-h ${ASIS_AREAS[AS.area].div}">${ic('pin')}<span>${esc(g.titulo)}</span><span class="sub-n">${g.gente.length}</span></h3>${g.gente.map(fila).join('')}`).join('')}</div>
+  ${notaLibre}
   <div class="as-foot"><div class="as-res">${resumen}</div><button type="button" class="btn primary" data-act="asis-guardar">${ic('check')}${dr.guardados ? 'Guardar cambios' : 'Guardar asistencia'}</button></div>
-  ${asisLeyenda()}`;
+  ${asisLeyenda(AS.area)}`;
 }
 
 function asisMesDatos(area, mes, filas) {
@@ -1658,12 +1683,21 @@ function asisMesDatos(area, mes, filas) {
   delArea.forEach(r => { (reg[r.trabajadorId] || (reg[r.trabajadorId] = {}))[r.fecha] = r; });
   const dias = Array.from({ length: diasMes(mes) }, (_, i) => `${mes}-${pad2(i + 1)}`);
   const fechasReg = new Set(delArea.map(r => r.fecha));
+  // Lo que va en cada casilla: lo marcado, o L si es día libre fijo
+  const celda = (t, d) => {
+    const r = (reg[t.id] || {})[d];
+    if (r) return { c: r.codigo, hx: Number(r.horasExtra) || 0 };
+    if (diaLibre(t, d) && activoEn(t, d)) return { c: 'L', auto: true, hx: 0 };
+    return null;
+  };
   const tot = t => {
     const o = { T: 0, F: 0, L: 0, V: 0, LM: 0, hx: 0 };
-    Object.values(reg[t.id] || {}).forEach(r => { o[r.codigo] = (o[r.codigo] || 0) + 1; o.hx += Number(r.horasExtra) || 0; });
+    dias.forEach(d => { const x = celda(t, d); if (x) { o[x.c] = (o[x.c] || 0) + 1; o.hx += x.hx; } });
     return o;
   };
-  return { gente, grupos: asisGrupos(area, gente), reg, dias, diasConReg: dias.filter(d => diaSem(d) !== 0 && fechasReg.has(d)).length, tot };
+  const laborable = d => area === 'kovacs' ? gente.some(t => !diaLibre(t, d)) : diaSem(d) !== 0;
+  const totCods = codsArea(area).map(x => x.c);
+  return { gente, grupos: asisGrupos(area, gente), reg, dias, laborable, diasConReg: dias.filter(d => laborable(d) && fechasReg.has(d)).length, celda, tot, totCods };
 }
 const hxTxt = n => n ? String(Math.round(n * 10) / 10).replace('.', ',') : '';
 const DIA_INI = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
@@ -1683,23 +1717,24 @@ function asisMesHTML() {
   if (!D.gente.length) return nav + `<div class="empty"><b>No hay personas de ${esc(ASIS_AREAS[AS.area].nombre)} en este mes</b></div>`;
   const sum = { F: 0, LM: 0, V: 0, hx: 0 };
   D.gente.forEach(t => { const o = D.tot(t); sum.F += o.F; sum.LM += o.LM; sum.V += o.V; sum.hx += o.hx; });
-  const diasHasta = D.dias.filter(d => diaSem(d) !== 0 && d <= hoy).length;
+  const diasHasta = D.dias.filter(d => D.laborable(d) && d <= hoy).length;
   const kpis = `<div class="kpis">
-    <div class="kpi"><span>Días pasados (lun a sáb)</span><b>${D.diasConReg} <small>de ${diasHasta}</small></b></div>
+    <div class="kpi"><span>Días pasados (sin días libres)</span><b>${D.diasConReg} <small>de ${diasHasta}</small></b></div>
     <div class="kpi"><span>Faltas del mes</span><b>${sum.F}</b></div>
     <div class="kpi"><span>Días de licencia / vacaciones</span><b>${sum.LM} <small>/ ${sum.V}</small></b></div>
     <div class="kpi"><span>Horas extra</span><b>${hxTxt(sum.hx) || 0}</b></div>
   </div>`;
-  const head = `<tr><th class="as-n" scope="col">Nombre</th>${D.dias.map(d => { const w = diaSem(d); return `<th scope="col" class="${w === 0 ? 'dom' : ''}${d === hoy ? ' hoy' : ''}"><button type="button" data-act="asis-ir-dia" data-v="${d}"${d > hoy ? ' disabled' : ''} title="Pasar asistencia del ${esc(fCorta(d))}"><span>${DIA_INI[w]}</span><b>${+d.slice(8)}</b></button></th>`; }).join('')}${ASIS_COD.map(x => `<th scope="col" class="tot">${x.c}</th>`).join('')}<th scope="col" class="tot">Hrs<br>extra</th></tr>`;
-  const cols = D.dias.length + ASIS_COD.length + 2;
+  const head = `<tr><th class="as-n" scope="col">Nombre</th><th scope="col" class="as-x">RUT</th><th scope="col" class="as-x">Cargo</th><th scope="col" class="as-x">Fecha ingreso</th>${D.dias.map(d => { const w = diaSem(d); return `<th scope="col" class="${w === 0 ? 'dom' : ''}${d === hoy ? ' hoy' : ''}"><button type="button" data-act="asis-ir-dia" data-v="${d}"${d > hoy ? ' disabled' : ''} title="Pasar asistencia del ${esc(fCorta(d))}"><span>${DIA_INI[w]}</span><b>${+d.slice(8)}</b></button></th>`; }).join('')}${D.totCods.map(c => `<th scope="col" class="tot">${c}</th>`).join('')}<th scope="col" class="tot">Hrs<br>extra</th></tr>`;
+  const cols = 4 + D.dias.length + D.totCods.length + 1;
   const body = D.grupos.map(g => `<tr class="grp"><td colspan="${cols}"><span>${esc(g.titulo)}</span></td></tr>` + g.gente.map(t => {
-    const o = D.tot(t), r = D.reg[t.id] || {};
-    return `<tr><th scope="row" class="as-n">${esc(nombreCorto(t.nombre))}</th>${D.dias.map(d => { const x = r[d] && ASIS_K[r[d].codigo]; return `<td class="${diaSem(d) === 0 ? 'dom' : ''}">${x ? codBtn(x, ' mini') + (Number(r[d].horasExtra) ? '<i class="hx-dot" title="' + esc(hxTxt(Number(r[d].horasExtra))) + ' hrs extra"></i>' : '') : ''}</td>`; }).join('')}${ASIS_COD.map(x => `<td class="tot">${o[x.c] || ''}</td>`).join('')}<td class="tot">${hxTxt(o.hx)}</td></tr>`;
+    const o = D.tot(t);
+    return `<tr><th scope="row" class="as-n">${esc(nombreCorto(t.nombre))}</th><td class="as-x">${esc(t.rut || '')}</td><td class="as-x">${esc(t.cargo || '')}</td><td class="as-x">${t.fechaIngreso ? esc(fCorta(t.fechaIngreso)) : ''}</td>${D.dias.map(d => { const x = D.celda(t, d); return `<td class="as-c${x ? ' c-' + x.c : ''}">${x ? x.c + (x.hx ? '<i class="hx-dot" title="' + esc(hxTxt(x.hx)) + ' hrs extra"></i>' : '') : ''}</td>`; }).join('')}${D.totCods.map(c => `<td class="tot">${o[c] || ''}</td>`).join('')}<td class="tot">${hxTxt(o.hx)}</td></tr>`;
   }).join('')).join('');
+  const titulo = `ASISTENCIA ${ASIS_AREAS[AS.area].nombre.toUpperCase()} ${mesNombre(mes).toUpperCase()}`;
   return nav + kpis + `
-  <div class="as-tabla-wrap"><table class="as-tabla"><thead>${head}</thead><tbody>${body}</tbody></table></div>
+  <div class="as-tabla-wrap"><div class="as-titulo">${esc(titulo)}</div><table class="as-tabla"><thead>${head}</thead><tbody>${body}</tbody></table></div>
   <p class="hint">Toca un día de arriba para pasar o corregir la asistencia de ese día. El punto azul indica horas extra.</p>
-  ${asisLeyenda()}`;
+  ${leyendaMes(AS.area)}`;
 }
 
 /* ---- Acciones ---- */
@@ -1717,7 +1752,7 @@ function asisCambiarArea(v) {
 }
 async function guardarAsis() {
   const dr = AS.draft; if (!dr) return;
-  const gente = asisGente(AS.area, AS.fecha);
+  const gente = asisGenteDia(AS.area, AS.fecha);
   if (!gente.length) return;
   const ahora = new Date().toISOString();
   const falta = gente.filter(t => !(dr.marks[t.id] || {}).c).length;
@@ -1740,7 +1775,7 @@ function asisFaltaHoy() {
   if (diaSem(hoy) === 0) return [];
   const filas = asisDe(mesKey(hoy));
   if (!filas) return [];
-  return Object.keys(ASIS_AREAS).filter(a => asisGente(a, hoy).length && !filas.some(r => r.fecha === hoy && areaDeFila(r) === a));
+  return Object.keys(ASIS_AREAS).filter(a => asisGenteDia(a, hoy).length && !filas.some(r => r.fecha === hoy && areaDeFila(r) === a));
 }
 
 /* ---- Descargas del mes ---- */
@@ -1772,27 +1807,27 @@ function zipStore(files) {
 }
 const xEsc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const colL = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
-// Estilos (índices de cellXfs)
-const XS = { titulo: 1, sub: 2, head: 3, nombre: 4, grupo: 5, T: 6, F: 7, L: 8, V: 9, LM: 10, vacio: 11, dom: 12, tot: 13, headDom: 14, leyenda: 2 };
+// Estilos (índices de cellXfs), parecidos a la planilla de asistencia de Full Cleaner
+const XS = { titulo: 1, sub: 2, head: 3, nombre: 4, grupo: 5, cod: 6, L: 7, vacio: 8, tot: 9, headDom: 10, centro: 11 };
 const XLSX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
-<fonts count="5"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF5F6973"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFB42828"/><name val="Calibri"/></font></fonts>
-<fills count="10"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
-${['F2F5F7', 'D6F0DE', 'FBDEDE', 'EAEDF0', 'DBE9FC', 'FDEECD', 'E1EEF5', 'F4F4F5'].map(c => `<fill><patternFill patternType="solid"><fgColor rgb="FF${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>
-<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FFD2D8DE"/></left><right style="thin"><color rgb="FFD2D8DE"/></right><top style="thin"><color rgb="FFD2D8DE"/></top><bottom style="thin"><color rgb="FFD2D8DE"/></bottom><diagonal/></border></borders>
+<fonts count="5"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF5F6973"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFC00000"/><name val="Calibri"/></font></fonts>
+<fills count="4"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4C7CB"/><bgColor indexed="64"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF808080"/></left><right style="thin"><color rgb="FF808080"/></right><top style="thin"><color rgb="FF808080"/></top><bottom style="thin"><color rgb="FF808080"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="15">
+<cellXfs count="12">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
 <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
-<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1"/></xf>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
-<xf numFmtId="0" fontId="1" fillId="8" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
-${[3, 4, 5, 6, 7].map(f => `<xf numFmtId="0" fontId="1" fillId="${f}" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>`).join('\n')}
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1"/>
-<xf numFmtId="0" fontId="0" fillId="9" borderId="1" xfId="0" applyFill="1" applyBorder="1"/>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-<xf numFmtId="0" fontId="4" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -1806,27 +1841,29 @@ function asisXlsx(area, mes, filas) {
     return `<c r="${ref}" s="${st || 0}" t="inlineStr"><is><t xml:space="preserve">${xEsc(v)}</t></is></c>`;
   };
   const fila = (cells, alto) => { r++; filasX.push(`<row r="${r}"${alto ? ` ht="${alto}" customHeight="1"` : ''}>${cells.map(([c, v, st]) => celda(c, v, st)).join('')}</row>`); };
-  const totCols = [...ASIS_COD.map(x => x.c), 'Hrs extra'], nCols = 2 + nD + totCols.length;
-  fila([[0, `Asistencia ${ASIS_AREAS[area].nombre} · ${capi(mesNombre(mes))}`, XS.titulo]], 22);
+  const totCols = [...D.totCods, 'Hrs extra'], P = 4, nCols = P + nD + totCols.length;
+  const sinBorde = Array.from({ length: P }, (_, i) => [i, '', XS.head]);
+  fila([[0, `ASISTENCIA ${ASIS_AREAS[area].nombre.toUpperCase()} ${mesNombre(mes).toUpperCase()}`, XS.titulo]], 22);
   fila([[0, `${EMPRESA.nombre} · RUT ${EMPRESA.rut} · Generado el ${fCorta(hoyISO())}`, XS.sub]]);
-  fila([[0, '', XS.head], [1, '', XS.head], ...D.dias.map((d, i) => [2 + i, DIA_INI[diaSem(d)], diaSem(d) === 0 ? XS.headDom : XS.head]), ...totCols.map((c, i) => [2 + nD + i, '', XS.head])]);
-  fila([[0, 'Nombre', XS.head], [1, 'RUT', XS.head], ...D.dias.map((d, i) => [2 + i, +d.slice(8), diaSem(d) === 0 ? XS.headDom : XS.head]), ...totCols.map((c, i) => [2 + nD + i, c, XS.head])]);
+  fila([...sinBorde, ...D.dias.map((d, i) => [P + i, DIA_INI[diaSem(d)], diaSem(d) === 0 ? XS.headDom : XS.head]), ...totCols.map((c, i) => [P + nD + i, '', XS.head])]);
+  fila([[0, 'NOMBRE', XS.head], [1, 'RUT', XS.head], [2, 'CARGO', XS.head], [3, 'FECHA INGRESO', XS.head], ...D.dias.map((d, i) => [P + i, +d.slice(8), diaSem(d) === 0 ? XS.headDom : XS.head]), ...totCols.map((c, i) => [P + nD + i, c, XS.tot])], 28);
   D.grupos.forEach(g => {
-    fila(Array.from({ length: nCols }, (_, i) => [i, i === 0 ? g.titulo : '', XS.grupo]));
+    fila(Array.from({ length: nCols }, (_, i) => [i, i === 0 ? g.titulo.toUpperCase() : '', XS.grupo]));
     g.gente.forEach(t => {
-      const o = D.tot(t), reg = D.reg[t.id] || {};
-      fila([[0, t.nombre, XS.nombre], [1, t.rut || '', XS.nombre],
-        ...D.dias.map((d, i) => { const f = reg[d]; const hx = f && Number(f.horasExtra); return [2 + i, f ? f.codigo + (hx ? '+' + hxTxt(hx) : '') : '', f && XS[f.codigo] ? XS[f.codigo] : (diaSem(d) === 0 ? XS.dom : XS.vacio)]; }),
-        ...ASIS_COD.map((x, i) => [2 + nD + i, o[x.c] || 0, XS.tot]), [2 + nD + ASIS_COD.length, o.hx ? Math.round(o.hx * 10) / 10 : 0, XS.tot]], 18);
+      const o = D.tot(t);
+      fila([[0, t.nombre, XS.nombre], [1, t.rut || '', XS.centro], [2, (t.cargo || '').toUpperCase(), XS.centro], [3, t.fechaIngreso ? fCorta(t.fechaIngreso) : '', XS.centro],
+        ...D.dias.map((d, i) => { const x = D.celda(t, d); return [P + i, x ? x.c + (x.hx ? '+' + hxTxt(x.hx) : '') : '', x ? (x.c === 'L' ? XS.L : XS.cod) : XS.vacio]; }),
+        ...D.totCods.map((c, i) => [P + nD + i, o[c] || 0, XS.tot]), [P + nD + D.totCods.length, o.hx ? Math.round(o.hx * 10) / 10 : 0, XS.tot]], 17);
     });
   });
   fila([]);
-  fila([[0, 'Códigos: ' + ASIS_COD.map(x => `${x.c} = ${x.l}`).join('   ·   ') + '   ·   "T+2" = trabajó con 2 horas extra', XS.leyenda]]);
-  const cols = `<cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="2" width="13" customWidth="1"/><col min="3" max="${2 + nD}" width="4.6" customWidth="1"/><col min="${3 + nD}" max="${2 + nD + ASIS_COD.length}" width="5.5" customWidth="1"/><col min="${nCols}" max="${nCols}" width="9" customWidth="1"/></cols>`;
+  ['L', ...D.totCods.filter(c => c !== 'L')].forEach(c => fila([[1, c, c === 'L' ? XS.L : XS.cod], [2, ASIS_K[c].l.toUpperCase(), 0]]));
+  fila([[1, 'T+2', XS.cod], [2, 'TRABAJÓ CON 2 HORAS EXTRA', 0]]);
+  const cols = `<cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="2" width="13" customWidth="1"/><col min="3" max="3" width="17" customWidth="1"/><col min="4" max="4" width="11" customWidth="1"/><col min="${P + 1}" max="${P + nD}" width="4.3" customWidth="1"/><col min="${P + nD + 1}" max="${nCols - 1}" width="5" customWidth="1"/><col min="${nCols}" max="${nCols}" width="8" customWidth="1"/></cols>`;
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
-<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="2" ySplit="4" topLeftCell="C5" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>
+<sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="1" ySplit="4" topLeftCell="B5" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>
 <sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${filasX.join('')}</sheetData>
 <pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>
 <pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
@@ -1856,16 +1893,16 @@ async function descargarAsisPDF() {
   try { JsPDF = await cargarJsPDF(); } catch (err) { console.error(err); toast('No se pudo preparar el PDF. Revisa tu conexión.'); return; }
   const doc = new JsPDF({ unit: 'mm', format: 'a4', orientation: 'landscape' });
   const W = 297, H = 210, M = 10, TINTA = [20, 26, 32], GRIS = [95, 105, 115], LINEA = [210, 216, 222];
-  const nW = 46, totW = 7, totN = ASIS_COD.length + 1;
+  const nW = 46, totW = 7, totN = D.totCods.length + 1;
   const dW = (W - 2 * M - nW - totW * totN) / D.dias.length, rH = 5.6;
   let y = 10;
   const encabezado = async () => {
     try { const logo = await cargarImg('logo.png'); const lw = 40, lh = lw * logo.naturalHeight / logo.naturalWidth; doc.addImage(logo, 'PNG', M, y, lw, lh, undefined, 'FAST'); }
     catch (_) { doc.setFont('helvetica', 'bold'); doc.setFontSize(14); doc.setTextColor(...TINTA); doc.text('Full Cleaner', M, y + 7); }
     doc.setTextColor(...TINTA); doc.setFont('helvetica', 'bold'); doc.setFontSize(14);
-    doc.text(`ASISTENCIA · ${ASIS_AREAS[AS.area].nombre.toUpperCase()}`, W - M, y + 5, { align: 'right' });
+    doc.text(`ASISTENCIA ${ASIS_AREAS[AS.area].nombre.toUpperCase()} ${mesNombre(AS.mes).toUpperCase()}`, W - M, y + 5, { align: 'right' });
     doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(...GRIS);
-    doc.text(`${capi(mesNombre(AS.mes))} · ${EMPRESA.nombre} · RUT ${EMPRESA.rut}`, W - M, y + 10.5, { align: 'right' });
+    doc.text(`${EMPRESA.nombre} · RUT ${EMPRESA.rut}`, W - M, y + 10.5, { align: 'right' });
     y = 28;
     // Cabecera de la tabla
     doc.setFillColor(242, 245, 247); doc.rect(M, y, W - 2 * M, rH * 1.6, 'F');
@@ -1875,10 +1912,11 @@ async function descargarAsisPDF() {
       const x = M + nW + i * dW + dW / 2, w = diaSem(d);
       doc.setTextColor(...(w === 0 ? [180, 40, 40] : GRIS)); doc.setFont('helvetica', 'normal'); doc.setFontSize(6);
       doc.text(DIA_INI[w], x, y + 3.2, { align: 'center' });
-      doc.setTextColor(...TINTA); doc.setFont('helvetica', 'bold'); doc.setFontSize(7);
+      doc.setTextColor(...(w === 0 ? [192, 0, 0] : TINTA)); doc.setFont('helvetica', 'bold'); doc.setFontSize(7);
       doc.text(String(+d.slice(8)), x, y + 7.2, { align: 'center' });
     });
-    [...ASIS_COD.map(x => x.c), 'HE'].forEach((c, i) => doc.text(c, M + nW + D.dias.length * dW + i * totW + totW / 2, y + rH, { align: 'center' }));
+    doc.setTextColor(...TINTA);
+    [...D.totCods, 'HE'].forEach((c, i) => doc.text(c, M + nW + D.dias.length * dW + i * totW + totW / 2, y + rH, { align: 'center' }));
     y += rH * 1.6;
   };
   await encabezado();
@@ -1890,27 +1928,28 @@ async function descargarAsisPDF() {
     y += rH;
     for (const t of g.gente) {
       if (y + rH > H - 18) { doc.addPage(); y = 10; await encabezado(); }
-      const o = D.tot(t), r = D.reg[t.id] || {};
+      const o = D.tot(t);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...TINTA);
       doc.text(doc.splitTextToSize(nombreCorto(t.nombre), nW - 3)[0], M + 1.5, y + 3.9);
       D.dias.forEach((d, i) => {
-        const x = M + nW + i * dW, f = r[d], k = f && ASIS_K[f.codigo];
-        if (diaSem(d) === 0) { doc.setFillColor(248, 248, 249); doc.rect(x, y, dW, rH, 'F'); }
-        if (k) {
-          doc.setFillColor(...k.pdf); doc.rect(x + 0.3, y + 0.4, dW - 0.6, rH - 0.8, 'F');
-          doc.setFont('helvetica', 'bold'); doc.setFontSize(f.codigo.length > 1 ? 5.5 : 6.5); doc.setTextColor(...TINTA);
-          doc.text(f.codigo, x + dW / 2, y + 3.8, { align: 'center' });
-          if (Number(f.horasExtra)) { doc.setFillColor(0, 124, 173); doc.circle(x + dW - 1, y + 1.1, 0.55, 'F'); }
+        const x = M + nW + i * dW, f = D.celda(t, d);
+        doc.setDrawColor(...LINEA); doc.setLineWidth(0.1); doc.line(x, y, x, y + rH);
+        if (f) {
+          const esL = f.c === 'L';
+          if (esL) { doc.setFillColor(244, 199, 203); doc.rect(x + 0.05, y + 0.05, dW - 0.1, rH - 0.1, 'F'); }
+          doc.setFont('helvetica', esL ? 'bold' : 'normal'); doc.setFontSize(f.c.length > 1 ? 5.5 : 6.5); doc.setTextColor(...(esL ? [192, 0, 0] : TINTA));
+          doc.text(f.c, x + dW / 2, y + 3.8, { align: 'center' });
+          if (f.hx) { doc.setFillColor(0, 124, 173); doc.circle(x + dW - 1, y + 1.1, 0.55, 'F'); }
         }
       });
-      doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5);
-      [...ASIS_COD.map(x => o[x.c] || ''), hxTxt(o.hx)].forEach((v, i) => doc.text(String(v), M + nW + D.dias.length * dW + i * totW + totW / 2, y + 3.9, { align: 'center' }));
+      doc.setFont('helvetica', 'bold'); doc.setFontSize(7.5); doc.setTextColor(...TINTA);
+      [...D.totCods.map(c => o[c] || ''), hxTxt(o.hx)].forEach((v, i) => doc.text(String(v), M + nW + D.dias.length * dW + i * totW + totW / 2, y + 3.9, { align: 'center' }));
       y += rH; linea();
     }
   }
   y += 5;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...GRIS);
-  doc.text('Códigos: ' + ASIS_COD.map(x => `${x.c} = ${x.l}`).join('   ·   ') + '   ·   HE = horas extra (punto azul en el día)', M, Math.min(y, H - 12));
+  doc.text('Códigos: L = Libre   ·   ' + D.totCods.filter(c => c !== 'L').map(c => `${c} = ${ASIS_K[c].l}`).join('   ·   ') + '   ·   HE = horas extra (punto azul en el día)', M, Math.min(y, H - 12));
   doc.text(`Generado el ${fCorta(hoyISO())}`, W - M, H - 8, { align: 'right' });
   doc.save(asisNombreArchivo('pdf'));
 }
