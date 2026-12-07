@@ -83,6 +83,13 @@ span.cod { cursor: default; }
 .c-L, .lg-c.c-L { background: color-mix(in srgb, #E8909A 45%, var(--surface)); color: #C00000; font-weight: 700; }
 .lg-c { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 4px; border: 1px solid var(--line-2); border-radius: 4px; font-weight: 700; font-size: 11.5px; background: var(--surface); color: var(--ink); }
 .lg-c.big { min-width: 44px; height: 40px; font-size: 18px; border-radius: 8px; margin-bottom: 4px; }
+.as-row.apoyo { background: color-mix(in srgb, var(--new-soft) 45%, var(--surface)); }
+.as-row:has(.as-quitar) { grid-template-columns: 40px minmax(0, 1fr) auto auto 32px; }
+.as-quitar { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.as-quitar svg { width: 16px; height: 16px; }
+.sub-h .btn { margin-left: auto; font-family: var(--f-body); font-size: 13px; min-height: 34px; }
+.as-otra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; }
+@media (max-width: 699px) { .as-row:has(.as-quitar) { grid-template-columns: 40px minmax(0, 1fr) auto 32px; } .as-row:has(.as-quitar) .as-hx { grid-column: 3; } .as-quitar { grid-row: 1; grid-column: 4; } }
 .as-libre { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 13.5px; color: var(--muted); }
 .as-tabla .as-n { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; padding: 6px 10px; font-weight: 600; min-width: 150px; border-right: 1px solid var(--line); }
 .as-tabla thead .as-n { z-index: 2; background: var(--surface-2); }
@@ -1561,9 +1568,15 @@ async function cargarAsis(mes) {
 const asisDe = mes => { if (!S.asis[mes]) { cargarAsis(mes); return null; } return S.asis[mes]; };
 
 // Personas que corresponden a un área en una fecha (ya ingresadas y no dadas de baja antes)
-const asisGente = (area, fecha) => S.trab.filter(t => ASIS_AREAS[area].incluye(t)
-  && (!t.fechaIngreso || t.fechaIngreso <= fecha)
-  && (t.activo !== false || (t.fechaBaja && t.fechaBaja > fecha)));
+// Apoyos: personas sin sucursal fija que cubren cuando alguien no va
+const APOYO_KOV = 'Apoyo Kovacs';
+const esPoolApoyo = t => norm(t.grupo) === norm(APOYO_KOV);
+// Sucursal o área propia de una persona en una fecha ('' si ese día no le corresponde ninguna)
+const grupoEn = (t, f) => (esPoolApoyo(t) || (t.sucursalDesde && f < t.sucursalDesde)) ? '' : (t.grupo || '');
+// Trabaja en la empresa ese día (ya entró y no ha terminado)
+const activoEn = (t, f) => (!t.fechaIngreso || t.fechaIngreso <= f) && (t.fechaBaja ? t.fechaBaja > f : t.activo !== false);
+// Personas que corresponden a un área en una fecha
+const asisGente = (area, fecha) => S.trab.filter(t => ASIS_AREAS[area].incluye(t) && activoEn(t, fecha) && grupoEn(t, fecha));
 
 // Días libres fijos (no se trabaja): domingo en Kovacs; sábado en sucursales que no abren ese día.
 // Se muestran como L en rojo sin tener que marcarlos.
@@ -1580,12 +1593,12 @@ function sabJardinLibre(f) {
   return Math.abs(sem) % 2 === 1;
 }
 const esJardinero = t => t.division === 'bsf' && norm(t.grupo) === 'jardineros';
-function diaLibre(t, f) {
+function diaLibre(t, f, g) {
   const kov = t.division === 'kovacs', jar = esJardinero(t);
   if (!kov && !jar) return false;
   const w = diaSem(f);
   if (w === 0 || esFeriado(f)) return true;
-  if (w === 6) return kov ? SAB_LIBRE_KOV.includes(norm(t.grupo)) : sabJardinLibre(f);
+  if (w === 6) return kov ? SAB_LIBRE_KOV.includes(norm(g || t.grupo)) : sabJardinLibre(f);
   return false;
 }
 // Por qué un día es libre (para los mensajes)
@@ -1594,7 +1607,6 @@ const diaRojo = d => diaSem(d) === 0 || esFeriado(d);
 const asisGenteDia = (area, fecha) => asisGente(area, fecha).filter(t => !diaLibre(t, fecha));
 // Letras que se marcan a mano: en Kovacs la L no se marca (sale sola en los días libres)
 const codsArea = () => ASIS_COD.filter(x => x.c !== 'L');
-const activoEn = (t, f) => (!t.fechaIngreso || t.fechaIngreso <= f) && (t.activo !== false || !t.fechaBaja || t.fechaBaja > f);
 
 function asisGrupos(area, gente) {
   const A = ASIS_AREAS[area];
@@ -1609,18 +1621,20 @@ function asisGrupos(area, gente) {
   }));
 }
 
-// Borrador del día: parte de lo guardado o, si no hay nada, de "Trabajó" para todos
+// Borrador del día: parte de lo guardado; quien no tiene nada guardado queda sin marcar.
+// Cada marca guarda en qué sucursal trabajó (g) y si fue como apoyo.
 function asisDraft() {
   const key = AS.area + '|' + AS.fecha;
   if (AS.draft && AS.draft.key === key && AS.draft.dirty) return AS.draft;
   const filas = asisDe(mesKey(AS.fecha));
   if (!filas) return null;
-  const reg = {};
-  filas.filter(r => r.fecha === AS.fecha).forEach(r => { reg[r.trabajadorId] = r; });
-  const gente = asisGenteDia(AS.area, AS.fecha);
+  const f = AS.fecha, reg = {};
+  filas.filter(r => r.fecha === f && areaDeFila(r) === AS.area).forEach(r => { reg[r.trabajadorId] = r; });
+  const desdeReg = (r, t) => ({ c: r.codigo, hx: r.horasExtra ? String(r.horasExtra) : '', g: r.grupo || grupoEn(t, f) || t.grupo || '', apoyo: !!r.apoyo, reemplaza: r.reemplazaId || '' });
   const marks = {};
-  gente.forEach(t => { const r = reg[t.id]; marks[t.id] = r ? { c: r.codigo, hx: r.horasExtra ? String(r.horasExtra) : '' } : { c: '', hx: '' }; });
-  AS.draft = { key, marks, dirty: false, guardados: gente.filter(t => reg[t.id]).length };
+  asisGenteDia(AS.area, f).forEach(t => { const r = reg[t.id]; marks[t.id] = r ? desdeReg(r, t) : { c: '', hx: '', g: grupoEn(t, f), apoyo: false, reemplaza: '' }; });
+  Object.values(reg).forEach(r => { const t = trabPorId(r.trabajadorId); if (t && !marks[t.id]) marks[t.id] = desdeReg(r, t); });
+  AS.draft = { key, marks, dirty: false, guardados: Object.keys(reg).length };
   return AS.draft;
 }
 
@@ -1658,67 +1672,126 @@ function asisDiaHTML() {
   </div>`;
   const dr = asisDraft();
   if (!dr) return nav + '<p class="loading">Cargando asistencia…</p>';
-  const gente = asisGenteDia(AS.area, AS.fecha);
-  const libres = asisGente(AS.area, AS.fecha).filter(t => diaLibre(t, AS.fecha));
+  const f = AS.fecha, kov = AS.area === 'kovacs';
+  const gente = Object.keys(dr.marks).map(trabPorId).filter(Boolean);
+  const libres = asisGente(AS.area, f).filter(t => diaLibre(t, f) && !dr.marks[t.id]);
   const sucsLibres = [...new Set(libres.map(t => sucCorta(t.grupo)))].join(' y ');
-  if (!gente.length && libres.length) return nav + `<div class="empty"><span class="lg-c c-L big">L</span><b>Día libre: ${esc(motivoLibre(AS.fecha, AS.area))}</b><span>No hay que pasar asistencia. En el resumen del mes queda como L (libre).</span></div>`;
-  if (!gente.length) return nav + `<div class="empty"><b>No hay personas de ${esc(ASIS_AREAS[AS.area].nombre)} para esta fecha</b><span>Revisa en Personal que estén agregadas y con su fecha de ingreso.</span></div>`;
-  const notaLibre = libres.length ? `<p class="as-libre"><span class="lg-c c-L">L</span><span><b>Día libre en ${esc(sucsLibres)}</b> (${esc(motivoLibre(AS.fecha, AS.area))}): ${libres.length} ${libres.length === 1 ? 'persona queda' : 'personas quedan'} como L automáticamente.</span></p>` : '';
+  const btnOtra = kov ? `<button type="button" class="btn sm" data-act="asis-apoyo" data-v="">${ic('plus')}Agregar apoyo</button>` : '';
+  if (!gente.length && libres.length) return nav + `<div class="empty"><span class="lg-c c-L big">L</span><b>Día libre: ${esc(motivoLibre(f, AS.area))}</b><span>No hay que pasar asistencia. En el resumen del mes queda como L (libre).</span>${btnOtra}</div>`;
+  if (!gente.length) return nav + `<div class="empty"><b>No hay personas de ${esc(ASIS_AREAS[AS.area].nombre)} para esta fecha</b><span>Revisa en Personal que estén agregadas y con su fecha de ingreso.</span>${btnOtra}</div>`;
+  const notaLibre = libres.length ? `<p class="as-libre"><span class="lg-c c-L">L</span><span><b>Día libre en ${esc(sucsLibres)}</b> (${esc(motivoLibre(f, AS.area))}): ${libres.length} ${libres.length === 1 ? 'persona queda' : 'personas quedan'} como L automáticamente.</span></p>` : '';
   const estado = dr.dirty ? '<span class="pill warn">Cambios sin guardar</span>'
     : dr.guardados && dr.guardados < gente.length ? '<span class="pill warn">Guardada incompleta</span>'
     : dr.guardados ? `<span class="pill ok">${ic('check')}Asistencia guardada</span>`
     : '<span class="pill none">Todavía no se pasa</span>';
-  const sinMarca = gente.filter(t => !(dr.marks[t.id] || {}).c).length;
-  const def = codDefecto(AS.fecha);
+  const sinMarca = gente.filter(t => !dr.marks[t.id].c).length;
+  const def = codDefecto(f);
   const ayuda = dr.guardados && !sinMarca ? 'Puedes corregirla y volver a guardar.'
+    : !sinMarca ? 'Todos marcados. Toca “Guardar asistencia” para que quede registrada.'
     : sinMarca === gente.length ? 'Nadie está marcado todavía. Usa el botón para marcar a todos y después cambia solo a quien faltó.'
     : (sinMarca === 1 ? 'Falta 1 persona por marcar.' : `Faltan ${sinMarca} personas por marcar.`);
   const btnTodos = sinMarca ? `<button type="button" class="btn sm" data-act="asis-todos" data-v="${def}">${ic('check')}${sinMarca === gente.length ? 'Marcar a todos' : 'Marcar al resto'} “${def === 'L' ? 'Libre' : 'Trabajó'}”</button>` : '';
   const fila = t => {
-    const m = dr.marks[t.id] || (dr.marks[t.id] = { c: '', hx: '' });
-    return `<div class="as-row">
+    const m = dr.marks[t.id];
+    const re = m.reemplaza && trabPorId(m.reemplaza);
+    const sub = m.apoyo ? `<span class="pill new">Apoyo${re ? ' · reemplaza a ' + esc(nombreCorto(re.nombre)) : ''}</span>` : `<span>${esc(t.cargo || '')}</span>`;
+    return `<div class="as-row${m.apoyo ? ' apoyo' : ''}">
       <span class="av ${esc(t.division || '')}" aria-hidden="true">${esc(iniciales(t.nombre))}</span>
-      <span class="as-who"><b>${esc(nombreCorto(t.nombre))}</b><span>${esc(t.cargo || '')}</span></span>
+      <span class="as-who"><b>${esc(nombreCorto(t.nombre))}</b>${sub}</span>
       <span class="as-cods" role="group" aria-label="Asistencia de ${esc(t.nombre)}">${codsArea(AS.area).map(x => `<button type="button" class="cod ${x.k}" data-act="asis-cod" data-id="${esc(t.id)}" data-v="${x.c}" aria-pressed="${m.c === x.c}" title="${esc(x.l)}">${x.c}</button>`).join('')}</span>
       <label class="as-hx"><span>Hrs extra</span><input class="inp" type="number" min="0" max="24" step="0.5" inputmode="decimal" data-asis-hx data-id="${esc(t.id)}" value="${esc(m.hx)}" placeholder="0"></label>
+      ${m.apoyo ? `<button type="button" class="as-quitar" data-act="asis-quitar-apoyo" data-id="${esc(t.id)}" aria-label="Quitar apoyo ${esc(t.nombre)}" title="Quitar apoyo">${ic('x')}</button>` : ''}
     </div>`;
   };
+  // Grupos: en Kovacs por la sucursal donde trabajó ese día; en Jardineros por lugar
+  let grupos;
+  if (kov) {
+    const orden = ordenGrupos('kovacs'), pos = k => { const i = orden.indexOf(k); return i < 0 ? 99 : i; };
+    const keys = [...new Set(gente.map(t => dr.marks[t.id].g))].sort((a, b) => pos(a) - pos(b) || a.localeCompare(b));
+    grupos = keys.map(k => ({ k, titulo: sucCorta(k) || 'Sin sucursal', gente: gente.filter(t => dr.marks[t.id].g === k).sort((a, b) => (dr.marks[a.id].apoyo ? 1 : 0) - (dr.marks[b.id].apoyo ? 1 : 0) || norm(a.nombre).localeCompare(norm(b.nombre))) }));
+  } else grupos = asisGrupos(AS.area, gente);
   const cuenta = {};
-  gente.forEach(t => { const c = (dr.marks[t.id] || {}).c; cuenta[c] = (cuenta[c] || 0) + 1; });
+  gente.forEach(t => { const c = dr.marks[t.id].c; cuenta[c] = (cuenta[c] || 0) + 1; });
   const resumen = ASIS_COD.filter(x => cuenta[x.c]).map(x => `<span class="as-chip">${codBtn(x, ' mini')}${cuenta[x.c]} ${esc(x.l.toLowerCase())}</span>`).join('')
     + (cuenta[''] ? `<span class="as-chip"><span class="cod mini">?</span>${cuenta['']} sin marcar</span>` : '');
   return nav + `
   <div class="as-estado">${estado}<span class="muted">${esc(ayuda)}</span>${btnTodos}</div>
-  <div class="as-card">${asisGrupos(AS.area, gente).map(g => `<h3 class="sub-h ${ASIS_AREAS[AS.area].div}">${ic('pin')}<span>${esc(g.titulo)}</span><span class="sub-n">${g.gente.length}</span></h3>${g.gente.map(fila).join('')}`).join('')}</div>
+  <div class="as-card">${grupos.map(g => `<h3 class="sub-h ${ASIS_AREAS[AS.area].div}">${ic('pin')}<span>${esc(g.titulo)}</span><span class="sub-n">${g.gente.length}</span>${kov ? `<button type="button" class="btn sm ghost" data-act="asis-apoyo" data-v="${esc(g.k)}">${ic('plus')}Apoyo</button>` : ''}</h3>${g.gente.map(fila).join('')}`).join('')}</div>
+  ${kov ? `<div class="as-otra">${btnOtra}<span class="muted">Si alguien no va, márcalo (F, V o LM) y agrega quién fue de apoyo en esa sucursal.</span></div>` : ''}
   ${notaLibre}
   <div class="as-foot"><div class="as-res">${resumen}</div><button type="button" class="btn primary" data-act="asis-guardar">${ic('check')}${dr.guardados ? 'Guardar cambios' : 'Guardar asistencia'}</button></div>
   ${asisLeyenda(AS.area)}`;
 }
 
+/* ---- Agregar apoyo (Kovacs) ---- */
+function apoyoReemplazaOpts(g) {
+  const f = AS.fecha;
+  const de = S.trab.filter(t => t.division === 'kovacs' && activoEn(t, f) && grupoEn(t, f) === g).sort((a, b) => norm(a.nombre).localeCompare(norm(b.nombre)));
+  return `<option value="">Nadie (refuerzo)</option>` + de.map(t => `<option value="${esc(t.id)}">${esc(t.nombre)}</option>`).join('');
+}
+function shAsisApoyo({ g }) {
+  const f = AS.fecha;
+  const sucs = ordenGrupos('kovacs').filter(x => !esPoolApoyo({ grupo: x }));
+  const suc = g || sucs[0] || '';
+  const gente = S.trab.filter(t => t.division === 'kovacs' && activoEn(t, f))
+    .sort((a, b) => (esPoolApoyo(b) ? 1 : 0) - (esPoolApoyo(a) ? 1 : 0) || norm(a.nombre).localeCompare(norm(b.nombre)));
+  return sheetTop('Agregar apoyo') + `
+  <div class="sheet-body form">
+    <p class="muted" style="margin:0">${esc(diaLargo(f))}. El apoyo queda con T en la sucursal donde fue.</p>
+    <div class="field"><label for="apSuc">¿En qué sucursal?</label><select class="inp" id="apSuc">${sucs.map(x => `<option value="${esc(x)}"${x === suc ? ' selected' : ''}>${esc(sucCorta(x))}</option>`).join('')}</select></div>
+    <div class="field"><label for="apPer">¿Quién fue?</label><select class="inp" id="apPer"><option value="">Elegir…</option>${gente.map(t => `<option value="${esc(t.id)}">${esc(t.nombre)} — ${esPoolApoyo(t) ? 'Apoyo' : esc(sucCorta(t.grupo))}</option>`).join('')}</select>
+      <span class="hint">¿No está en la lista? Agrégalo en Personal, en Kovacs, con la sucursal “${APOYO_KOV}”.</span></div>
+    <div class="field"><label for="apRee">¿A quién reemplazó?</label><select class="inp" id="apRee">${apoyoReemplazaOpts(suc)}</select></div>
+  </div>
+  <div class="sheet-foot"><button type="button" class="btn" data-act="cerrar">Cancelar</button><button type="button" class="btn primary" data-act="asis-apoyo-ok">${ic('check')}Agregar apoyo</button></div>`;
+}
+
 function asisMesDatos(area, mes, filas) {
-  const ini = mes + '-01', fin = finMes(mes), A = ASIS_AREAS[area];
+  const A = ASIS_AREAS[area], kov = area === 'kovacs';
+  const dias = Array.from({ length: diasMes(mes) }, (_, i) => `${mes}-${pad2(i + 1)}`);
   const delArea = filas.filter(r => areaDeFila(r) === area);
-  const conReg = new Set(delArea.map(r => r.trabajadorId));
-  const gente = S.trab.filter(t => conReg.has(t.id) || (A.incluye(t) && (!t.fechaIngreso || t.fechaIngreso <= fin) && (t.activo !== false || (t.fechaBaja && t.fechaBaja >= ini))));
   const reg = {};
   delArea.forEach(r => { (reg[r.trabajadorId] || (reg[r.trabajadorId] = {}))[r.fecha] = r; });
-  const dias = Array.from({ length: diasMes(mes) }, (_, i) => `${mes}-${pad2(i + 1)}`);
-  const fechasReg = new Set(delArea.map(r => r.fecha));
-  // Lo que va en cada casilla: lo marcado, o L si es día libre fijo
-  const celda = (t, d) => {
-    const r = (reg[t.id] || {})[d];
-    if (r) return { c: r.codigo, hx: Number(r.horasExtra) || 0 };
-    if (diaLibre(t, d) && activoEn(t, d)) return { c: 'L', auto: true, hx: 0 };
+  // Fila = persona + sucursal (en Kovacs) o persona + lugar (Jardineros). Un apoyo sale en la sucursal donde fue.
+  const filasP = new Map();
+  const add = (t, g, apoyo) => {
+    const k = t.id + '|' + g;
+    let x = filasP.get(k);
+    if (!x) { x = Object.assign(Object.create(t), { g, apoyo: false }); filasP.set(k, x); }
+    if (apoyo) x.apoyo = true;
+  };
+  const claveReg = (t, r) => kov ? (r.grupo || t.grupo || '') : A.sub(t);
+  delArea.forEach(r => { const t = trabPorId(r.trabajadorId); if (t) add(t, claveReg(t, r), !!r.apoyo); });
+  S.trab.forEach(t => { if (A.incluye(t) && dias.some(d => activoEn(t, d) && grupoEn(t, d))) add(t, kov ? t.grupo || '' : A.sub(t), false); });
+  const gente = [...filasP.values()];
+  const celda = (x, d) => {
+    const r = (reg[x.id] || {})[d];
+    if (r) return (!kov || claveReg(x, r) === x.g) ? { c: r.codigo, hx: Number(r.horasExtra) || 0, apoyo: !!r.apoyo } : null;
+    if (activoEn(x, d) && (kov ? grupoEn(x, d) === x.g : grupoEn(x, d)) && diaLibre(x, d, x.g)) return { c: 'L', auto: true, hx: 0 };
     return null;
   };
-  const tot = t => {
+  const tot = x => {
     const o = { T: 0, F: 0, L: 0, V: 0, LM: 0, hx: 0 };
-    dias.forEach(d => { const x = celda(t, d); if (x) { o[x.c] = (o[x.c] || 0) + 1; o.hx += x.hx; } });
+    dias.forEach(d => { const c = celda(x, d); if (c) { o[c.c] = (o[c.c] || 0) + 1; o.hx += c.hx; } });
     return o;
   };
-  const laborable = d => gente.some(t => !diaLibre(t, d));
+  const laborable = d => gente.some(x => !x.apoyo && activoEn(x, d) && grupoEn(x, d) && !diaLibre(x, d, x.g));
+  const fechasReg = new Set(delArea.map(r => r.fecha));
+  const orden = kov ? ordenGrupos('kovacs') : [], pos = k => { const i = orden.indexOf(k); return i < 0 ? 99 : i; };
+  const keys = [...new Set(gente.map(x => x.g))].sort((a, b) => kov ? (pos(a) - pos(b) || a.localeCompare(b)) : ((a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b)));
+  const grupos = keys.map(k => ({
+    k,
+    titulo: kov ? (sucCorta(k) || 'Sin sucursal') : (k || (keys.length > 1 ? 'Resto de Jardineros' : 'Jardineros')),
+    gente: gente.filter(x => x.g === k).sort((a, b) => (a.apoyo ? 1 : 0) - (b.apoyo ? 1 : 0) || norm(a.nombre).localeCompare(norm(b.nombre)))
+  }));
+  const apoyos = delArea.filter(r => r.apoyo).sort((a, b) => a.fecha.localeCompare(b.fecha) || (a.grupo || '').localeCompare(b.grupo || ''));
   const totCods = codsArea(area).map(x => x.c);
-  return { gente, grupos: asisGrupos(area, gente), reg, dias, laborable, diasConReg: dias.filter(d => laborable(d) && fechasReg.has(d)).length, celda, tot, totCods };
+  return { gente, grupos, reg, dias, laborable, diasConReg: dias.filter(d => laborable(d) && fechasReg.has(d)).length, celda, tot, totCods, apoyos };
+}
+// Texto de un apoyo: "Jorman Ramírez en Movicenter · reemplazó a Michael Amezquita"
+function apoyoTxt(r) {
+  const t = trabPorId(r.trabajadorId), re = r.reemplazaId && trabPorId(r.reemplazaId);
+  return { quien: t ? t.nombre : '', donde: sucCorta(r.grupo), re: re ? re.nombre : '' };
 }
 const hxTxt = n => n ? String(Math.round(n * 10) / 10).replace('.', ',') : '';
 const DIA_INI = ['D', 'L', 'M', 'M', 'J', 'V', 'S'];
@@ -1749,13 +1822,15 @@ function asisMesHTML() {
   const cols = 4 + D.dias.length + D.totCods.length + 1;
   const body = D.grupos.map(g => `<tr class="grp"><td colspan="${cols}"><span>${esc(g.titulo)}</span></td></tr>` + g.gente.map(t => {
     const o = D.tot(t);
-    return `<tr><th scope="row" class="as-n">${esc(nombreCorto(t.nombre))}</th><td class="as-x">${esc(t.rut || '')}</td><td class="as-x">${esc(t.cargo || '')}</td><td class="as-x">${t.fechaIngreso ? esc(fCorta(t.fechaIngreso)) : ''}</td>${D.dias.map(d => { const x = D.celda(t, d); return `<td class="as-c${x ? ' c-' + x.c : ''}">${x ? x.c + (x.hx ? '<i class="hx-dot" title="' + esc(hxTxt(x.hx)) + ' hrs extra"></i>' : '') : ''}</td>`; }).join('')}${D.totCods.map(c => `<td class="tot">${o[c] || ''}</td>`).join('')}<td class="tot">${hxTxt(o.hx)}</td></tr>`;
+    return `<tr><th scope="row" class="as-n">${esc(nombreCorto(t.nombre))}${t.apoyo ? ' <span class="pill new">apoyo</span>' : ''}</th><td class="as-x">${esc(t.rut || '')}</td><td class="as-x">${esc(t.cargo || '')}</td><td class="as-x">${t.fechaIngreso ? esc(fCorta(t.fechaIngreso)) : ''}</td>${D.dias.map(d => { const x = D.celda(t, d); return `<td class="as-c${x ? ' c-' + x.c : ''}">${x ? x.c + (x.hx ? '<i class="hx-dot" title="' + esc(hxTxt(x.hx)) + ' hrs extra"></i>' : '') : ''}</td>`; }).join('')}${D.totCods.map(c => `<td class="tot">${o[c] || ''}</td>`).join('')}<td class="tot">${hxTxt(o.hx)}</td></tr>`;
   }).join('')).join('');
   const titulo = `ASISTENCIA ${ASIS_AREAS[AS.area].nombre.toUpperCase()} ${mesNombre(mes).toUpperCase()}`;
+  const apoyosHTML = D.apoyos.length ? `<h2 class="section-t" style="margin-top:4px">Apoyos del mes</h2><div class="movs">${D.apoyos.map(r => { const a = apoyoTxt(r); return `<button type="button" class="mov" data-act="asis-ir-dia" data-v="${esc(r.fecha)}"><span class="mov-n mas">${esc(r.codigo)}</span><span class="t-txt"><b>${esc(a.quien)}</b> en ${esc(a.donde)}<br><span class="muted">${esc(diaLargo(r.fecha))}${a.re ? ' · reemplazó a ' + esc(a.re) : ''}</span></span></button>`; }).join('')}</div>` : '';
   return nav + kpis + `
   <div class="as-tabla-wrap"><div class="as-titulo">${esc(titulo)}</div><table class="as-tabla"><thead>${head}</thead><tbody>${body}</tbody></table></div>
   <p class="hint">Toca un día de arriba para pasar o corregir la asistencia de ese día. El punto azul indica horas extra.</p>
-  ${leyendaMes(AS.area)}`;
+  ${leyendaMes(AS.area)}
+  ${apoyosHTML}`;
 }
 
 /* ---- Acciones ---- */
@@ -1773,20 +1848,25 @@ function asisCambiarArea(v) {
 }
 async function guardarAsis() {
   const dr = AS.draft; if (!dr) return;
-  const gente = asisGenteDia(AS.area, AS.fecha);
-  if (!gente.length) return;
-  const ahora = new Date().toISOString();
-  const falta = gente.filter(t => !(dr.marks[t.id] || {}).c).length;
+  const f = AS.fecha;
+  const ids = Object.keys(dr.marks).filter(id => trabPorId(id));
+  if (!ids.length) return;
+  const falta = ids.filter(id => !dr.marks[id].c).length;
   if (falta) { toast(`Falta marcar a ${falta} ${falta === 1 ? 'persona' : 'personas'}.`); return; }
-  const rows = gente.map(t => {
-    const m = dr.marks[t.id];
+  const ahora = new Date().toISOString();
+  const rows = ids.map(id => {
+    const t = trabPorId(id), m = dr.marks[id];
     const hx = Math.max(0, Math.min(24, Number(String(m.hx || '').replace(',', '.')) || 0));
-    return { id: `a-${AS.fecha}-${t.id}`, fecha: AS.fecha, trabajadorId: t.id, codigo: m.c, horasExtra: hx, nota: '', division: t.division || '', grupo: t.grupo || '', lugar: t.lugar || '', actualizado: ahora };
+    return { id: `a-${f}-${id}`, fecha: f, trabajadorId: id, codigo: m.c, horasExtra: hx, nota: '', division: t.division || '', grupo: m.g || t.grupo || '', lugar: t.lugar || '', apoyo: !!m.apoyo, reemplazaId: m.apoyo ? (m.reemplaza || '') : '', actualizado: ahora };
   });
-  const ok = await guardar(() => chk(sb.from('asistencia').upsert(rows.map(toRow))), 'Asistencia guardada');
+  const mes = mesKey(f), keep = new Set(rows.map(r => r.id));
+  const sobran = (S.asis[mes] || []).filter(r => r.fecha === f && areaDeFila(r) === AS.area && !keep.has(r.id)).map(r => r.id);
+  const ok = await guardar(async () => {
+    await chk(sb.from('asistencia').upsert(rows.map(toRow)));
+    if (sobran.length) await chk(sb.from('asistencia').delete().in('id', sobran));
+  }, 'Asistencia guardada');
   if (!ok) return;
-  const mes = mesKey(AS.fecha), ids = new Set(rows.map(r => r.id));
-  S.asis[mes] = (S.asis[mes] || []).filter(r => !ids.has(r.id)).concat(rows);
+  S.asis[mes] = (S.asis[mes] || []).filter(r => !keep.has(r.id) && !sobran.includes(r.id)).concat(rows);
   AS.draft = null; refreshAsis();
 }
 
@@ -1872,7 +1952,7 @@ function asisXlsx(area, mes, filas) {
     fila(Array.from({ length: nCols }, (_, i) => [i, i === 0 ? g.titulo.toUpperCase() : '', XS.grupo]));
     g.gente.forEach(t => {
       const o = D.tot(t);
-      fila([[0, t.nombre, XS.nombre], [1, t.rut || '', XS.centro], [2, (t.cargo || '').toUpperCase(), XS.centro], [3, t.fechaIngreso ? fCorta(t.fechaIngreso) : '', XS.centro],
+      fila([[0, t.nombre + (t.apoyo ? ' (APOYO)' : ''), XS.nombre], [1, t.rut || '', XS.centro], [2, (t.cargo || '').toUpperCase(), XS.centro], [3, t.fechaIngreso ? fCorta(t.fechaIngreso) : '', XS.centro],
         ...D.dias.map((d, i) => { const x = D.celda(t, d); return [P + i, x ? x.c + (x.hx ? '+' + hxTxt(x.hx) : '') : '', x ? (x.c === 'L' ? XS.L : XS.cod) : XS.vacio]; }),
         ...D.totCods.map((c, i) => [P + nD + i, o[c] || 0, XS.tot]), [P + nD + D.totCods.length, o.hx ? Math.round(o.hx * 10) / 10 : 0, XS.tot]], 17);
     });
@@ -1880,6 +1960,11 @@ function asisXlsx(area, mes, filas) {
   fila([]);
   ['L', ...D.totCods.filter(c => c !== 'L')].forEach(c => fila([[1, c, c === 'L' ? XS.L : XS.cod], [2, ASIS_K[c].l.toUpperCase(), 0]]));
   fila([[1, 'T+2', XS.cod], [2, 'TRABAJÓ CON 2 HORAS EXTRA', 0]]);
+  if (D.apoyos.length) {
+    fila([]);
+    fila([[0, 'APOYOS DEL MES', XS.grupo], [1, 'FECHA', XS.grupo], [2, 'SUCURSAL', XS.grupo], [3, 'REEMPLAZÓ A', XS.grupo]]);
+    D.apoyos.forEach(r => { const a = apoyoTxt(r); fila([[0, a.quien, XS.nombre], [1, fCorta(r.fecha), XS.centro], [2, a.donde.toUpperCase(), XS.centro], [3, a.re || 'Refuerzo', XS.nombre]]); });
+  }
   const cols = `<cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="2" width="13" customWidth="1"/><col min="3" max="3" width="17" customWidth="1"/><col min="4" max="4" width="11" customWidth="1"/><col min="${P + 1}" max="${P + nD}" width="4.3" customWidth="1"/><col min="${P + nD + 1}" max="${nCols - 1}" width="5" customWidth="1"/><col min="${nCols}" max="${nCols}" width="8" customWidth="1"/></cols>`;
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
@@ -1951,7 +2036,7 @@ async function descargarAsisPDF() {
       if (y + rH > H - 18) { doc.addPage(); y = 10; await encabezado(); }
       const o = D.tot(t);
       doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...TINTA);
-      doc.text(doc.splitTextToSize(nombreCorto(t.nombre), nW - 3)[0], M + 1.5, y + 3.9);
+      doc.text(doc.splitTextToSize(nombreCorto(t.nombre) + (t.apoyo ? ' (apoyo)' : ''), nW - 3)[0], M + 1.5, y + 3.9);
       D.dias.forEach((d, i) => {
         const x = M + nW + i * dW, f = D.celda(t, d);
         doc.setDrawColor(...LINEA); doc.setLineWidth(0.1); doc.line(x, y, x, y + rH);
@@ -1971,6 +2056,13 @@ async function descargarAsisPDF() {
   y += 5;
   doc.setFont('helvetica', 'normal'); doc.setFontSize(7.5); doc.setTextColor(...GRIS);
   doc.text('Códigos: L = Libre   ·   ' + D.totCods.filter(c => c !== 'L').map(c => `${c} = ${ASIS_K[c].l}`).join('   ·   ') + '   ·   HE = horas extra (punto azul en el día)', M, Math.min(y, H - 12));
+  if (D.apoyos.length) {
+    let yy = Math.min(y, H - 12) + 6;
+    doc.setFont('helvetica', 'bold'); doc.setTextColor(...TINTA); doc.text('Apoyos del mes', M, yy);
+    doc.setFont('helvetica', 'normal');
+    D.apoyos.forEach(r => { yy += 4.2; if (yy > H - 12) { doc.addPage(); yy = 15; } const a = apoyoTxt(r); doc.text(`${fCorta(r.fecha)} · ${a.quien} en ${a.donde}${a.re ? ' · reemplazó a ' + a.re : ' · refuerzo'}`, M, yy); });
+  }
+  doc.setTextColor(...GRIS);
   doc.text(`Generado el ${fCorta(hoyISO())}`, W - M, H - 8, { align: 'right' });
   doc.save(asisNombreArchivo('pdf'));
 }
@@ -2044,6 +2136,7 @@ function renderSheet() {
   else if (kind === 'equipo') p.innerHTML = shEquipo(args);
   else if (kind === 'equipoDet') p.innerHTML = shEquipoDet(args);
   else if (kind === 'stockNuevo') p.innerHTML = shStockNuevo();
+  else if (kind === 'asisApoyo') p.innerHTML = shAsisApoyo(args);
   else if (kind === 'stockIngreso') p.innerHTML = shStockIngreso(args);
   else if (kind === 'stockAjuste') p.innerHTML = shStockAjuste(args);
   const b = $('.sheet-body', p); if (b) b.scrollTop = keep;
@@ -2116,6 +2209,7 @@ function shTrabajador({ id }) {
       <div class="field"><label for="tGrupo" id="lGrupo">${v.division === 'kovacs' ? 'Sucursal' : 'Área'}</label><select class="inp" id="tGrupo">${grupoOpts(v.division || 'bsf', v.grupo)}</select></div>
       <div class="field"><label for="tCargo">Cargo</label><input class="inp" id="tCargo" list="dlCargos" value="${esc(v.cargo || '')}" autocomplete="off"><datalist id="dlCargos">${(cfg().cargos || []).map(c => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
     </div>
+    <div class="field"><label for="tSucDesde">En esta sucursal o área desde (opcional)</label><input class="inp" type="date" id="tSucDesde" value="${esc(v.sucursalDesde || '')}"${t ? ` data-orig="${esc(t.grupo || '')}"` : ''}><span class="hint">Si se cambia de sucursal, pon desde qué día. La asistencia de antes queda en la sucursal anterior.</span></div>
     <div class="field"><label for="tLugar">Lugar fijo (opcional)</label><input class="inp" id="tLugar" list="dlLugares" value="${esc(v.lugar || '')}" placeholder="Ej: Laguna Caren" autocomplete="off"><datalist id="dlLugares">${[...new Set(S.trab.map(x => x.lugar).filter(Boolean))].sort().map(l => `<option value="${esc(l)}"></option>`).join('')}</datalist><span class="hint">Para ordenar dentro del área. Déjalo vacío si no tiene un lugar fijo.</span></div>
     <div class="field"><span class="lbl">Tallas</span>
       <div class="grid3">
@@ -2130,7 +2224,7 @@ function shTrabajador({ id }) {
   <div class="sheet-foot"><button type="button" class="btn" data-act="${t ? 'ficha' : 'cerrar'}"${t ? ` data-id="${esc(t.id)}"` : ''}>Cancelar</button><button type="button" class="btn primary" data-act="guardar-trabajador" data-id="${esc(t ? t.id : '')}">${ic('check')}${t ? 'Guardar cambios' : 'Agregar trabajador'}</button></div>`;
 }
 function grupoOpts(div, sel) {
-  const gs = ordenGrupos(div);
+  const gs = div === 'kovacs' && !ordenGrupos(div).includes(APOYO_KOV) ? ordenGrupos(div).concat([APOYO_KOV]) : ordenGrupos(div);
   const list = sel && !gs.includes(sel) ? gs.concat([sel]) : gs;
   return `<option value="">Elegir…</option>` + list.map(g => `<option${g === sel ? ' selected' : ''}>${esc(g)}</option>`).join('');
 }
@@ -2387,6 +2481,20 @@ document.addEventListener('click', async ev => {
   if (a === 'asis-ir-dia') { AS.modo = 'dia'; asisCambiarFecha(d.v); return; }
   if (a === 'asis-hoy') { if (!(AS.draft && AS.draft.dirty)) { AS.modo = 'dia'; AS.fecha = hoyISO(); if (ASIS_AREAS[d.v]) AS.area = d.v; AS.draft = null; } go('asistencia'); return; }
   if (a === 'asis-guardar') { await guardarAsis(); return; }
+  if (a === 'asis-apoyo') { if (AS.draft) openSheet('asisApoyo', { g: d.v || '' }); return; }
+  if (a === 'asis-apoyo-ok') {
+    const g = $('#apSuc').value, pid = $('#apPer').value, ree = $('#apRee').value, dr = AS.draft, t = trabPorId(pid);
+    if (!g || !t || !dr) { toast('Elige la sucursal y la persona que fue.'); return; }
+    const esCasa = grupoEn(t, AS.fecha) === g;
+    dr.marks[pid] = { c: 'T', hx: (dr.marks[pid] || {}).hx || '', g, apoyo: !esCasa, reemplaza: ree && ree !== pid ? ree : '' };
+    dr.dirty = true; closeSheet(); refreshAsis(); return;
+  }
+  if (a === 'asis-quitar-apoyo') {
+    const dr = AS.draft, t = trabPorId(d.id); if (!dr || !t) return;
+    if (asisGenteDia(AS.area, AS.fecha).some(x => x.id === t.id)) dr.marks[t.id] = { c: '', hx: '', g: grupoEn(t, AS.fecha), apoyo: false, reemplaza: '' };
+    else delete dr.marks[t.id];
+    dr.dirty = true; refreshAsis(); return;
+  }
   if (a === 'asis-todos') { const dr = AS.draft; if (dr && ASIS_K[d.v]) { Object.values(dr.marks).forEach(m => { if (!m.c) m.c = d.v; }); dr.dirty = true; refreshAsis(); } return; }
   if (a === 'asis-excel') { descargarAsisExcel(); return; }
   if (a === 'asis-pdf') { await descargarAsisPDF(); return; }
@@ -2506,6 +2614,8 @@ document.addEventListener('change', ev => {
   else if (t.id === 'eArea') { const [g, l] = t.value.split('|'); S.f.entregas.grupo = g || ''; S.f.entregas.lugar = l || ''; refreshEntregas(); }
   else if (t.dataset && t.dataset.entProd !== undefined) { const st = entForm.items[t.dataset.k]; if (st) st.prodId = t.value; }
   else if (t.id === 'aFecha') asisCambiarFecha(t.value);
+  else if (t.id === 'apSuc') { const r = $('#apRee'); if (r) r.innerHTML = apoyoReemplazaOpts(t.value); }
+  else if (t.id === 'tGrupo') { const sd = $('#tSucDesde'); if (sd && sd.dataset.orig !== undefined && !sd.value && t.value !== sd.dataset.orig) sd.value = hoyISO(); }
   else if (t.id === 'aMes') { if (/^\d{4}-\d{2}$/.test(t.value)) { AS.mes = t.value; refreshAsis(); } }
   else if (t.id === 'tRut') { if (rutValido(t.value)) t.value = rutFormato(t.value); }
   else if (S.view === 'ajustes' && t.closest && t.closest('#main')) S.ajustesDirty = true;
@@ -2537,7 +2647,7 @@ async function guardarTrabajador(id) {
   const division = $('#tDiv').value || 'bsf';
   const data = {
     nombre, rut, division, grupo: $('#tGrupo').value, lugar: $('#tLugar').value.trim(), cargo: $('#tCargo').value.trim(),
-    fechaIngreso: $('#tIngreso').value || '',
+    fechaIngreso: $('#tIngreso').value || '', sucursalDesde: $('#tSucDesde').value || '',
     tallas: { polera: $('#tPolera').value, pantalon: $('#tPantalon').value.trim(), zapato: $('#tZapato').value.trim() },
     telefono: $('#tTel').value.trim(), notas: $('#tNotas').value.trim(), actualizado: new Date().toISOString()
   };
@@ -2834,7 +2944,7 @@ const SUPABASE_URL = 'https://efjjuxoptcibvifwgkwh.supabase.co';
 const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVmamp1eG9wdGNpYnZpZndna3doIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTQ3OTI5MDksImV4cCI6MjExMDM2ODkwOX0.LdkMVHwTTyB3maJI_76Acm6OwFG46efEaSxIDwZd7yI';
 const sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false } }) : null;
 
-const DATE_COLS = new Set(['fecha_ingreso', 'fecha_baja', 'fecha']);
+const DATE_COLS = new Set(['fecha_ingreso', 'fecha_baja', 'fecha', 'sucursal_desde']);
 const toSnake = k => k.replace(/[A-Z]/g, c => '_' + c.toLowerCase());
 const toCamel = k => k.replace(/_([a-z])/g, (_, c) => c.toUpperCase());
 function toRow(o) { const r = {}; Object.entries(o).forEach(([k, v]) => { if (v === undefined) return; const sk = toSnake(k); r[sk] = (DATE_COLS.has(sk) && v === '') ? null : v; }); return r; }

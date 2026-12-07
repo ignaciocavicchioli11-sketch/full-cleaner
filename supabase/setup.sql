@@ -241,3 +241,8 @@ grant select, insert, update, delete on public.asistencia to authenticated;
 do $$ begin
   begin alter publication supabase_realtime add table public.asistencia; exception when duplicate_object then null; end;
 end $$;
+
+-- ================= Asistencia: apoyos y cambios de sucursal =================
+alter table public.trabajadores add column if not exists sucursal_desde date;
+alter table public.asistencia add column if not exists apoyo boolean not null default false;
+alter table public.asistencia add column if not exists reemplaza_id text;
