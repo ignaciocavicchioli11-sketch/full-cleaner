@@ -1568,10 +1568,32 @@ const asisGente = (area, fecha) => S.trab.filter(t => ASIS_AREAS[area].incluye(t
 // Días libres fijos (no se trabaja): domingo en Kovacs; sábado en sucursales que no abren ese día.
 // Se muestran como L en rojo sin tener que marcarlos.
 const SAB_LIBRE_KOV = ['kovacs bustamante', 'kovacs seminario pre entrega'];
-const diaLibre = (t, f) => { const w = diaSem(f); return t.division === 'kovacs' && (w === 0 || (w === 6 && SAB_LIBRE_KOV.includes(norm(t.grupo)))); };
+// Feriados y sábado por medio de Jardineros: se guardan en Ajustes (config); estos valores son el respaldo
+const FERIADOS_DEF = ['2026-12-08', '2026-12-25', '2026-12-31'];
+const SAB_JARDIN_DEF = '2026-12-05'; // un sábado que SÍ se trabajó; desde ahí se alterna cada semana
+const feriadosSet = () => new Set(Array.isArray(cfg().feriados) ? cfg().feriados : FERIADOS_DEF);
+const esFeriado = f => feriadosSet().has(f);
+function sabJardinLibre(f) {
+  const base = parseISO(cfg().sabadoJardinTrabajado || SAB_JARDIN_DEF), d = parseISO(f);
+  if (!base || !d) return false;
+  const sem = Math.round((d - base) / (7 * 864e5));
+  return Math.abs(sem) % 2 === 1;
+}
+const esJardinero = t => t.division === 'bsf' && norm(t.grupo) === 'jardineros';
+function diaLibre(t, f) {
+  const kov = t.division === 'kovacs', jar = esJardinero(t);
+  if (!kov && !jar) return false;
+  const w = diaSem(f);
+  if (w === 0 || esFeriado(f)) return true;
+  if (w === 6) return kov ? SAB_LIBRE_KOV.includes(norm(t.grupo)) : sabJardinLibre(f);
+  return false;
+}
+// Por qué un día es libre (para los mensajes)
+const motivoLibre = (f, area) => esFeriado(f) ? 'feriado' : diaSem(f) === 0 ? 'los domingos no se trabaja' : area === 'jardineros' ? 'sábado libre (se trabaja sábado por medio)' : 'los sábados no trabaja';
+const diaRojo = d => diaSem(d) === 0 || esFeriado(d);
 const asisGenteDia = (area, fecha) => asisGente(area, fecha).filter(t => !diaLibre(t, fecha));
 // Letras que se marcan a mano: en Kovacs la L no se marca (sale sola en los días libres)
-const codsArea = area => area === 'kovacs' ? ASIS_COD.filter(x => x.c !== 'L') : ASIS_COD;
+const codsArea = () => ASIS_COD.filter(x => x.c !== 'L');
 const activoEn = (t, f) => (!t.fechaIngreso || t.fechaIngreso <= f) && (t.activo !== false || !t.fechaBaja || t.fechaBaja > f);
 
 function asisGrupos(area, gente) {
@@ -1622,7 +1644,7 @@ function refreshAsis() {
   box.innerHTML = AS.modo === 'dia' ? asisDiaHTML() : asisMesHTML();
 }
 const codBtn = (x, extra) => `<span class="cod ${x.k}${extra || ''}">${x.c}</span>`;
-const asisLeyenda = area => `<div class="legend as-leg">${codsArea(area).map(x => `<span>${codBtn(x, ' mini')}${esc(x.l)}</span>`).join('')}${area === 'kovacs' ? '<span><span class="lg-c c-L">L</span>Libre (domingos, y sábados en Bustamante y Seminario Pre entrega)</span>' : ''}</div>`;
+const asisLeyenda = area => `<div class="legend as-leg">${codsArea(area).map(x => `<span>${codBtn(x, ' mini')}${esc(x.l)}</span>`).join('')}<span><span class="lg-c c-L">L</span>${area === 'kovacs' ? 'Libre (domingos, feriados y sábados en Bustamante y Seminario Pre entrega)' : 'Libre (domingos, feriados y sábados libres)'}</span></div>`;
 // Leyenda del resumen mensual, con el mismo estilo de la planilla
 const leyendaMes = area => `<div class="legend as-leg">${['L', ...codsArea(area).map(x => x.c).filter(c => c !== 'L')].map(c => `<span><span class="lg-c c-${c}">${c}</span>${esc(ASIS_K[c].l)}</span>`).join('')}</div>`;
 
@@ -1638,11 +1660,10 @@ function asisDiaHTML() {
   if (!dr) return nav + '<p class="loading">Cargando asistencia…</p>';
   const gente = asisGenteDia(AS.area, AS.fecha);
   const libres = asisGente(AS.area, AS.fecha).filter(t => diaLibre(t, AS.fecha));
-  const esDom = diaSem(AS.fecha) === 0;
   const sucsLibres = [...new Set(libres.map(t => sucCorta(t.grupo)))].join(' y ');
-  if (!gente.length && libres.length) return nav + `<div class="empty"><span class="lg-c c-L big">L</span><b>Día libre${esDom ? ': los domingos no se trabaja' : ''}</b><span>No hay que pasar asistencia. En el resumen del mes queda como L (libre).</span></div>`;
+  if (!gente.length && libres.length) return nav + `<div class="empty"><span class="lg-c c-L big">L</span><b>Día libre: ${esc(motivoLibre(AS.fecha, AS.area))}</b><span>No hay que pasar asistencia. En el resumen del mes queda como L (libre).</span></div>`;
   if (!gente.length) return nav + `<div class="empty"><b>No hay personas de ${esc(ASIS_AREAS[AS.area].nombre)} para esta fecha</b><span>Revisa en Personal que estén agregadas y con su fecha de ingreso.</span></div>`;
-  const notaLibre = libres.length ? `<p class="as-libre"><span class="lg-c c-L">L</span><span><b>Día libre en ${esc(sucsLibres)}</b> (los sábados no trabajan): ${libres.length} ${libres.length === 1 ? 'persona queda' : 'personas quedan'} como L automáticamente.</span></p>` : '';
+  const notaLibre = libres.length ? `<p class="as-libre"><span class="lg-c c-L">L</span><span><b>Día libre en ${esc(sucsLibres)}</b> (${esc(motivoLibre(AS.fecha, AS.area))}): ${libres.length} ${libres.length === 1 ? 'persona queda' : 'personas quedan'} como L automáticamente.</span></p>` : '';
   const estado = dr.dirty ? '<span class="pill warn">Cambios sin guardar</span>'
     : dr.guardados && dr.guardados < gente.length ? '<span class="pill warn">Guardada incompleta</span>'
     : dr.guardados ? `<span class="pill ok">${ic('check')}Asistencia guardada</span>`
@@ -1695,7 +1716,7 @@ function asisMesDatos(area, mes, filas) {
     dias.forEach(d => { const x = celda(t, d); if (x) { o[x.c] = (o[x.c] || 0) + 1; o.hx += x.hx; } });
     return o;
   };
-  const laborable = d => area === 'kovacs' ? gente.some(t => !diaLibre(t, d)) : diaSem(d) !== 0;
+  const laborable = d => gente.some(t => !diaLibre(t, d));
   const totCods = codsArea(area).map(x => x.c);
   return { gente, grupos: asisGrupos(area, gente), reg, dias, laborable, diasConReg: dias.filter(d => laborable(d) && fechasReg.has(d)).length, celda, tot, totCods };
 }
@@ -1724,7 +1745,7 @@ function asisMesHTML() {
     <div class="kpi"><span>Días de licencia / vacaciones</span><b>${sum.LM} <small>/ ${sum.V}</small></b></div>
     <div class="kpi"><span>Horas extra</span><b>${hxTxt(sum.hx) || 0}</b></div>
   </div>`;
-  const head = `<tr><th class="as-n" scope="col">Nombre</th><th scope="col" class="as-x">RUT</th><th scope="col" class="as-x">Cargo</th><th scope="col" class="as-x">Fecha ingreso</th>${D.dias.map(d => { const w = diaSem(d); return `<th scope="col" class="${w === 0 ? 'dom' : ''}${d === hoy ? ' hoy' : ''}"><button type="button" data-act="asis-ir-dia" data-v="${d}"${d > hoy ? ' disabled' : ''} title="Pasar asistencia del ${esc(fCorta(d))}"><span>${DIA_INI[w]}</span><b>${+d.slice(8)}</b></button></th>`; }).join('')}${D.totCods.map(c => `<th scope="col" class="tot">${c}</th>`).join('')}<th scope="col" class="tot">Hrs<br>extra</th></tr>`;
+  const head = `<tr><th class="as-n" scope="col">Nombre</th><th scope="col" class="as-x">RUT</th><th scope="col" class="as-x">Cargo</th><th scope="col" class="as-x">Fecha ingreso</th>${D.dias.map(d => { const w = diaSem(d); return `<th scope="col" class="${diaRojo(d) ? 'dom' : ''}${d === hoy ? ' hoy' : ''}"><button type="button" data-act="asis-ir-dia" data-v="${d}"${d > hoy ? ' disabled' : ''} title="Pasar asistencia del ${esc(fCorta(d))}"><span>${DIA_INI[w]}</span><b>${+d.slice(8)}</b></button></th>`; }).join('')}${D.totCods.map(c => `<th scope="col" class="tot">${c}</th>`).join('')}<th scope="col" class="tot">Hrs<br>extra</th></tr>`;
   const cols = 4 + D.dias.length + D.totCods.length + 1;
   const body = D.grupos.map(g => `<tr class="grp"><td colspan="${cols}"><span>${esc(g.titulo)}</span></td></tr>` + g.gente.map(t => {
     const o = D.tot(t);
@@ -1845,8 +1866,8 @@ function asisXlsx(area, mes, filas) {
   const sinBorde = Array.from({ length: P }, (_, i) => [i, '', XS.head]);
   fila([[0, `ASISTENCIA ${ASIS_AREAS[area].nombre.toUpperCase()} ${mesNombre(mes).toUpperCase()}`, XS.titulo]], 22);
   fila([[0, `${EMPRESA.nombre} · RUT ${EMPRESA.rut} · Generado el ${fCorta(hoyISO())}`, XS.sub]]);
-  fila([...sinBorde, ...D.dias.map((d, i) => [P + i, DIA_INI[diaSem(d)], diaSem(d) === 0 ? XS.headDom : XS.head]), ...totCols.map((c, i) => [P + nD + i, '', XS.head])]);
-  fila([[0, 'NOMBRE', XS.head], [1, 'RUT', XS.head], [2, 'CARGO', XS.head], [3, 'FECHA INGRESO', XS.head], ...D.dias.map((d, i) => [P + i, +d.slice(8), diaSem(d) === 0 ? XS.headDom : XS.head]), ...totCols.map((c, i) => [P + nD + i, c, XS.tot])], 28);
+  fila([...sinBorde, ...D.dias.map((d, i) => [P + i, DIA_INI[diaSem(d)], diaRojo(d) ? XS.headDom : XS.head]), ...totCols.map((c, i) => [P + nD + i, '', XS.head])]);
+  fila([[0, 'NOMBRE', XS.head], [1, 'RUT', XS.head], [2, 'CARGO', XS.head], [3, 'FECHA INGRESO', XS.head], ...D.dias.map((d, i) => [P + i, +d.slice(8), diaRojo(d) ? XS.headDom : XS.head]), ...totCols.map((c, i) => [P + nD + i, c, XS.tot])], 28);
   D.grupos.forEach(g => {
     fila(Array.from({ length: nCols }, (_, i) => [i, i === 0 ? g.titulo.toUpperCase() : '', XS.grupo]));
     g.gente.forEach(t => {
@@ -1910,9 +1931,9 @@ async function descargarAsisPDF() {
     doc.text('Nombre', M + 1.5, y + rH);
     D.dias.forEach((d, i) => {
       const x = M + nW + i * dW + dW / 2, w = diaSem(d);
-      doc.setTextColor(...(w === 0 ? [180, 40, 40] : GRIS)); doc.setFont('helvetica', 'normal'); doc.setFontSize(6);
+      doc.setTextColor(...(diaRojo(d) ? [180, 40, 40] : GRIS)); doc.setFont('helvetica', 'normal'); doc.setFontSize(6);
       doc.text(DIA_INI[w], x, y + 3.2, { align: 'center' });
-      doc.setTextColor(...(w === 0 ? [192, 0, 0] : TINTA)); doc.setFont('helvetica', 'bold'); doc.setFontSize(7);
+      doc.setTextColor(...(diaRojo(d) ? [192, 0, 0] : TINTA)); doc.setFont('helvetica', 'bold'); doc.setFontSize(7);
       doc.text(String(+d.slice(8)), x, y + 7.2, { align: 'center' });
     });
     doc.setTextColor(...TINTA);
@@ -1978,6 +1999,8 @@ function vAjustes() {
     <section class="card"><div class="field"><label for="setCargos" class="card-title">Cargos</label><span class="hint">Una por línea. Aparecen como sugerencia al agregar un trabajador.</span><textarea class="inp" id="setCargos" rows="8">${esc((c.cargos || []).join('\n'))}</textarea></div></section>
     <section class="card"><div class="field"><label for="setBsf" class="card-title">Áreas de Bodegas San Francisco</label><span class="hint">Una por línea.</span><textarea class="inp" id="setBsf" rows="5">${esc((c.gruposBsf || []).join('\n'))}</textarea></div></section>
     <section class="card"><div class="field"><label for="setKov" class="card-title">Sucursales de Kovacs</label><span class="hint">Una por línea.</span><textarea class="inp" id="setKov" rows="7">${esc((c.sucursalesKovacs || []).join('\n'))}</textarea></div></section>
+    <section class="card"><div class="field"><label for="setFeriados" class="card-title">Feriados (asistencia)</label><span class="hint">Uno por línea, como 25/12/2026. Quedan como L (libre) para Jardineros y Kovacs.</span><textarea class="inp" id="setFeriados" rows="7">${esc((Array.isArray(c.feriados) ? c.feriados : FERIADOS_DEF).slice().sort().map(fCorta).join('\n'))}</textarea></div>
+    <div class="field"><label for="setSabJardin">Jardineros: un sábado que se trabajó</label><span class="hint">Se trabaja sábado por medio; desde esta fecha se alternan los sábados libres.</span><input class="inp" type="date" id="setSabJardin" value="${esc(c.sabadoJardinTrabajado || SAB_JARDIN_DEF)}"></div></section>
   </div>
   <div class="actions"><button type="button" class="btn primary big" data-act="guardar-ajustes">${ic('check')}Guardar ajustes</button></div>
   <section class="card"><h2 class="card-title">Tu cuenta</h2>
@@ -1990,7 +2013,9 @@ function vAjustes() {
 function leerAjustes() {
   const lines = id => ($('#' + id).value || '').split('\n').map(s => s.trim()).filter(Boolean);
   const ps = $$('#setPrendas [data-row]').map(r => ({ nombre: $('[data-k="nombre"]', r).value.trim(), meses: Math.max(0, Number($('[data-k="meses"]', r).value) || 0), talla: $('[data-k="talla"]', r).value, div: $('[data-k="div"]', r).value })).filter(p => p.nombre);
-  return { prendas: ps, categorias: lines('setCat'), cargos: lines('setCargos'), gruposBsf: lines('setBsf'), sucursalesKovacs: lines('setKov') };
+  const feriados = [...new Set(lines('setFeriados').map(x => { const m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(x); return m ? `${m[3]}-${pad2(m[2])}-${pad2(m[1])}` : (/^\d{4}-\d{2}-\d{2}$/.test(x) ? x : ''); }).filter(Boolean))].sort();
+  const sab = $('#setSabJardin') && $('#setSabJardin').value;
+  return { prendas: ps, categorias: lines('setCat'), cargos: lines('setCargos'), gruposBsf: lines('setBsf'), sucursalesKovacs: lines('setKov'), feriados, sabadoJardinTrabajado: sab && diaSem(sab) === 6 ? sab : (cfg().sabadoJardinTrabajado || SAB_JARDIN_DEF) };
 }
 
 /* ================= Hojas (paneles) ================= */
@@ -2443,7 +2468,7 @@ document.addEventListener('click', async ev => {
   if (a === 'guardar-ajustes') {
     const nuevo = leerAjustes();
     if (!nuevo.prendas.length) { toast('Agrega al menos una prenda.'); return; }
-    const ok = await guardar(() => S.db.doc('config/general').set(Object.assign({}, nuevo, { actualizado: new Date().toISOString() })), 'Ajustes guardados');
+    const ok = await guardar(() => S.db.doc('config/general').set(Object.assign({}, S.config || {}, nuevo, { actualizado: new Date().toISOString() })), 'Ajustes guardados');
     if (ok) { S.ajustesDirty = false; }
     return;
   }
