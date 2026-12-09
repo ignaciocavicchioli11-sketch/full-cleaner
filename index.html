@@ -90,6 +90,8 @@ span.cod { cursor: default; }
 .sub-h .btn { margin-left: auto; font-family: var(--f-body); font-size: 13px; min-height: 34px; }
 .as-otra { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; font-size: 13px; }
 @media (max-width: 699px) { .as-row:has(.as-quitar) { grid-template-columns: 40px minmax(0, 1fr) auto 32px; } .as-row:has(.as-quitar) .as-hx { grid-column: 3; } .as-quitar { grid-row: 1; grid-column: 4; } }
+.cod.libre[aria-pressed="true"] { background: color-mix(in srgb, #E8909A 45%, var(--surface)); border-color: #E8909A; color: #C00000; }
+.as-row.libre .as-who b { color: var(--muted); }
 .as-libre { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 13.5px; color: var(--muted); }
 .as-tabla .as-n { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; padding: 6px 10px; font-weight: 600; min-width: 150px; border-right: 1px solid var(--line); }
 .as-tabla thead .as-n { z-index: 2; background: var(--surface-2); }
@@ -1562,7 +1564,6 @@ const diasMes = mes => { const [y, m] = mes.split('-').map(Number); return new D
 const finMes = mes => `${mes}-${pad2(diasMes(mes))}`;
 const mesMas = (mes, n) => { const [y, m] = mes.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; };
 const diaSem = f => { const d = parseISO(f); return d ? d.getDay() : 1; };
-const codDefecto = f => diaSem(f) === 0 ? 'L' : 'T'; // domingo parte como libre
 const capi = s => String(s || '').charAt(0).toUpperCase() + String(s || '').slice(1);
 const diaLargo = f => { const d = parseISO(f); return d ? capi(`${DIA_L[d.getDay()]} ${d.getDate()} de ${MES_L[d.getMonth()]}`) : ''; };
 
@@ -1647,9 +1648,10 @@ function asisDraft() {
   if (!filas) return null;
   const f = AS.fecha, reg = {};
   filas.filter(r => r.fecha === f && areaDeFila(r) === AS.area).forEach(r => { reg[r.trabajadorId] = r; });
-  const desdeReg = (r, t) => ({ c: r.codigo, hx: r.horasExtra ? String(r.horasExtra) : '', g: r.grupo || grupoEn(t, f) || t.grupo || '', apoyo: !!r.apoyo, reemplaza: r.reemplazaId || '' });
+  const desdeReg = (r, t) => ({ c: r.codigo, hx: r.horasExtra ? String(r.horasExtra) : '', g: r.grupo || grupoEn(t, f) || t.grupo || '', apoyo: !!r.apoyo, reemplaza: r.reemplazaId || '', libre: !r.apoyo && diaLibre(t, f, r.grupo) });
   const marks = {};
-  asisGenteDia(AS.area, f).forEach(t => { const r = reg[t.id]; marks[t.id] = r ? desdeReg(r, t) : { c: '', hx: '', g: grupoEn(t, f), apoyo: false, reemplaza: '' }; });
+  // libre: ese día no le toca (domingo, feriado, sábado libre). Si no se marca nada queda L; si fue, se marca T.
+  asisGente(AS.area, f).forEach(t => { const r = reg[t.id]; marks[t.id] = r ? desdeReg(r, t) : { c: '', hx: '', g: grupoEn(t, f), apoyo: false, reemplaza: '', libre: diaLibre(t, f) }; });
   Object.values(reg).forEach(r => { const t = trabPorId(r.trabajadorId); if (t && !marks[t.id]) marks[t.id] = desdeReg(r, t); });
   AS.draft = { key, marks, dirty: false, guardados: Object.keys(reg).length };
   return AS.draft;
@@ -1691,31 +1693,34 @@ function asisDiaHTML() {
   if (!dr) return nav + '<p class="loading">Cargando asistencia…</p>';
   const f = AS.fecha, kov = AS.area === 'kovacs';
   const gente = Object.keys(dr.marks).map(trabPorId).filter(Boolean);
-  const libres = asisGente(AS.area, f).filter(t => diaLibre(t, f) && !dr.marks[t.id]);
-  const sucsLibres = [...new Set(libres.map(t => sucCorta(t.grupo)))].join(' y ');
+  const libres = gente.filter(t => dr.marks[t.id].libre);
+  const sucsLibres = [...new Set(libres.map(t => kov ? sucCorta(dr.marks[t.id].g) : 'Jardineros'))].join(', ');
+  const todoLibre = gente.length && libres.length === gente.length;
   const btnOtra = kov ? `<button type="button" class="btn sm" data-act="asis-apoyo" data-v="">${ic('plus')}Agregar apoyo</button>` : '';
-  if (!gente.length && libres.length) return nav + `<div class="empty"><span class="lg-c c-L big">L</span><b>Día libre: ${esc(motivoLibre(f, AS.area))}</b><span>No hay que pasar asistencia. En el resumen del mes queda como L (libre).</span>${btnOtra}</div>`;
   if (!gente.length) return nav + `<div class="empty"><b>No hay personas de ${esc(ASIS_AREAS[AS.area].nombre)} para esta fecha</b><span>Revisa en Personal que estén agregadas y con su fecha de ingreso.</span>${btnOtra}</div>`;
-  const notaLibre = libres.length ? `<p class="as-libre"><span class="lg-c c-L">L</span><span><b>Día libre en ${esc(sucsLibres)}</b> (${esc(motivoLibre(f, AS.area))}): ${libres.length} ${libres.length === 1 ? 'persona queda' : 'personas quedan'} como L automáticamente.</span></p>` : '';
+  const notaLibre = libres.length ? `<p class="as-libre"><span class="lg-c c-L">L</span><span><b>${todoLibre ? 'Día libre' : 'Día libre en ' + esc(sucsLibres)}</b> (${esc(motivoLibre(f, AS.area))}). Quien no se marque queda como L. Si alguien sí fue a trabajar, márcalo con T.</span></p>` : '';
+  const porMarcar = gente.filter(t => !dr.marks[t.id].libre);
+  const sinMarca = porMarcar.filter(t => !dr.marks[t.id].c).length;
   const estado = dr.dirty ? '<span class="pill warn">Cambios sin guardar</span>'
-    : dr.guardados && dr.guardados < gente.length ? '<span class="pill warn">Guardada incompleta</span>'
+    : dr.guardados && sinMarca ? `<span class="pill warn">Guardada · ${sinMarca} sin marcar</span>`
     : dr.guardados ? `<span class="pill ok">${ic('check')}Asistencia guardada</span>`
+    : todoLibre ? '<span class="pill none">Día libre</span>'
     : '<span class="pill none">Todavía no se pasa</span>';
-  const sinMarca = gente.filter(t => !dr.marks[t.id].c).length;
-  const def = codDefecto(f);
-  const ayuda = dr.guardados && !sinMarca ? 'Puedes corregirla y volver a guardar.'
-    : !sinMarca ? 'Todos marcados. Toca “Guardar asistencia” para que quede registrada.'
-    : sinMarca === gente.length ? 'Nadie está marcado todavía. Usa el botón para marcar a todos y después cambia solo a quien faltó.'
-    : (sinMarca === 1 ? 'Falta 1 persona por marcar.' : `Faltan ${sinMarca} personas por marcar.`);
-  const btnTodos = sinMarca ? `<button type="button" class="btn sm" data-act="asis-todos" data-v="${def}">${ic('check')}${sinMarca === gente.length ? 'Marcar a todos' : 'Marcar al resto'} “${def === 'L' ? 'Libre' : 'Trabajó'}”</button>` : '';
+  const ayuda = todoLibre && !dr.dirty && !dr.guardados ? 'No hay que pasar asistencia.'
+    : dr.guardados && !sinMarca ? 'Puedes corregirla y volver a guardar.'
+    : !sinMarca ? 'Toca “Guardar asistencia” para que quede registrada.'
+    : sinMarca === porMarcar.length ? 'Nadie está marcado todavía. Puedes marcar a todos con el botón, o solo a algunos y guardar.'
+    : `${sinMarca} sin marcar. Puedes guardar igual y completar después.`;
+  const btnTodos = sinMarca ? `<button type="button" class="btn sm" data-act="asis-todos" data-v="T">${ic('check')}${sinMarca === porMarcar.length ? 'Marcar a todos' : 'Marcar al resto'} “Trabajó”</button>` : '';
   const fila = t => {
     const m = dr.marks[t.id];
     const re = m.reemplaza && trabPorId(m.reemplaza);
     const sub = m.apoyo ? `<span class="pill new">Apoyo${re ? ' · reemplaza a ' + esc(nombreCorto(re.nombre)) : ''}</span>` : `<span>${esc(t.cargo || '')}</span>`;
-    return `<div class="as-row${m.apoyo ? ' apoyo' : ''}">
+    const btnL = m.libre ? `<button type="button" class="cod libre" data-act="asis-cod" data-id="${esc(t.id)}" data-v="" aria-pressed="${!m.c}" title="Libre (no le tocaba)">L</button>` : '';
+    return `<div class="as-row${m.apoyo ? ' apoyo' : ''}${m.libre && !m.c ? ' libre' : ''}">
       <span class="av ${esc(t.division || '')}" aria-hidden="true">${esc(iniciales(t.nombre))}</span>
       <span class="as-who"><b>${esc(nombreCorto(t.nombre))}</b>${sub}</span>
-      <span class="as-cods" role="group" aria-label="Asistencia de ${esc(t.nombre)}">${codsArea(AS.area).map(x => `<button type="button" class="cod ${x.k}" data-act="asis-cod" data-id="${esc(t.id)}" data-v="${x.c}" aria-pressed="${m.c === x.c}" title="${esc(x.l)}">${x.c}</button>`).join('')}</span>
+      <span class="as-cods" role="group" aria-label="Asistencia de ${esc(t.nombre)}">${btnL}${codsArea(AS.area).map(x => `<button type="button" class="cod ${x.k}" data-act="asis-cod" data-id="${esc(t.id)}" data-v="${x.c}" aria-pressed="${m.c === x.c}" title="${esc(x.l)}">${x.c}</button>`).join('')}</span>
       <label class="as-hx"><span>Hrs extra</span><input class="inp" type="number" min="0" max="24" step="0.5" inputmode="decimal" data-asis-hx data-id="${esc(t.id)}" value="${esc(m.hx)}" placeholder="0"></label>
       ${m.apoyo ? `<button type="button" class="as-quitar" data-act="asis-quitar-apoyo" data-id="${esc(t.id)}" aria-label="Quitar apoyo ${esc(t.nombre)}" title="Quitar apoyo">${ic('x')}</button>` : ''}
     </div>`;
@@ -1728,14 +1733,14 @@ function asisDiaHTML() {
     grupos = keys.map(k => ({ k, titulo: sucCorta(k) || 'Sin sucursal', gente: gente.filter(t => dr.marks[t.id].g === k).sort((a, b) => (dr.marks[a.id].apoyo ? 1 : 0) - (dr.marks[b.id].apoyo ? 1 : 0) || norm(a.nombre).localeCompare(norm(b.nombre))) }));
   } else grupos = asisGrupos(AS.area, gente);
   const cuenta = {};
-  gente.forEach(t => { const c = dr.marks[t.id].c; cuenta[c] = (cuenta[c] || 0) + 1; });
+  gente.forEach(t => { const m = dr.marks[t.id]; const c = m.c || (m.libre ? 'L' : ''); cuenta[c] = (cuenta[c] || 0) + 1; });
   const resumen = ASIS_COD.filter(x => cuenta[x.c]).map(x => `<span class="as-chip">${codBtn(x, ' mini')}${cuenta[x.c]} ${esc(x.l.toLowerCase())}</span>`).join('')
     + (cuenta[''] ? `<span class="as-chip"><span class="cod mini">?</span>${cuenta['']} sin marcar</span>` : '');
   return nav + `
   <div class="as-estado">${estado}<span class="muted">${esc(ayuda)}</span>${btnTodos}</div>
+  ${notaLibre}
   <div class="as-card">${grupos.map(g => `<h3 class="sub-h ${ASIS_AREAS[AS.area].div}">${ic('pin')}<span>${esc(g.titulo)}</span><span class="sub-n">${g.gente.length}</span>${kov ? `<button type="button" class="btn sm ghost" data-act="asis-apoyo" data-v="${esc(g.k)}">${ic('plus')}Apoyo</button>` : ''}</h3>${g.gente.map(fila).join('')}`).join('')}</div>
   ${kov ? `<div class="as-otra">${btnOtra}<span class="muted">Si alguien no va, márcalo (F, V o LM) y agrega quién fue de apoyo en esa sucursal.</span></div>` : ''}
-  ${notaLibre}
   <div class="as-foot"><div class="as-res">${resumen}</div><button type="button" class="btn primary" data-act="asis-guardar">${ic('check')}${dr.guardados ? 'Guardar cambios' : 'Guardar asistencia'}</button></div>
   ${asisLeyenda(AS.area)}`;
 }
@@ -1866,10 +1871,10 @@ function asisCambiarArea(v) {
 async function guardarAsis() {
   const dr = AS.draft; if (!dr) return;
   const f = AS.fecha;
-  const ids = Object.keys(dr.marks).filter(id => trabPorId(id));
-  if (!ids.length) return;
-  const falta = ids.filter(id => !dr.marks[id].c).length;
-  if (falta) { toast(`Falta marcar a ${falta} ${falta === 1 ? 'persona' : 'personas'}.`); return; }
+  const todos = Object.keys(dr.marks).filter(id => trabPorId(id));
+  const ids = todos.filter(id => dr.marks[id].c);
+  const falta = todos.filter(id => !dr.marks[id].c && !dr.marks[id].libre).length;
+  if (!ids.length && !(S.asis[mesKey(f)] || []).some(r => r.fecha === f && areaDeFila(r) === AS.area)) { toast('Marca al menos a una persona.'); return; }
   const ahora = new Date().toISOString();
   const rows = ids.map(id => {
     const t = trabPorId(id), m = dr.marks[id];
@@ -1881,7 +1886,7 @@ async function guardarAsis() {
   const ok = await guardar(async () => {
     await chk(sb.from('asistencia').upsert(rows.map(toRow)));
     if (sobran.length) await chk(sb.from('asistencia').delete().in('id', sobran));
-  }, 'Asistencia guardada');
+  }, falta ? `Asistencia guardada (${falta} sin marcar)` : 'Asistencia guardada');
   if (!ok) return;
   S.asis[mes] = (S.asis[mes] || []).filter(r => !keep.has(r.id) && !sobran.includes(r.id)).concat(rows);
   AS.draft = null; refreshAsis();
@@ -2492,7 +2497,7 @@ document.addEventListener('click', async ev => {
   if (a === 'stock-nuevo') { openSheet('stockNuevo', {}); return; }
   if (a === 'asis-modo') { AS.modo = d.v === 'mes' ? 'mes' : 'dia'; if (AS.modo === 'mes' && !S.asis[AS.mes]) AS.mes = mesKey(AS.fecha); refreshAsis(); return; }
   if (a === 'asis-area') { asisCambiarArea(d.v); return; }
-  if (a === 'asis-cod') { const dr = AS.draft; if (dr && dr.marks[d.id]) { dr.marks[d.id].c = d.v; dr.dirty = true; refreshAsis(); } return; }
+  if (a === 'asis-cod') { const dr = AS.draft, m = dr && dr.marks[d.id]; if (m) { m.c = m.c === d.v ? '' : d.v; dr.dirty = true; refreshAsis(); } return; }
   if (a === 'asis-dia-mov') { asisCambiarFecha(addDias(AS.fecha, +d.v)); return; }
   if (a === 'asis-mes-mov') { AS.mes = mesMas(AS.mes, +d.v); refreshAsis(); return; }
   if (a === 'asis-ir-dia') { AS.modo = 'dia'; asisCambiarFecha(d.v); return; }
@@ -2512,7 +2517,7 @@ document.addEventListener('click', async ev => {
     else delete dr.marks[t.id];
     dr.dirty = true; refreshAsis(); return;
   }
-  if (a === 'asis-todos') { const dr = AS.draft; if (dr && ASIS_K[d.v]) { Object.values(dr.marks).forEach(m => { if (!m.c) m.c = d.v; }); dr.dirty = true; refreshAsis(); } return; }
+  if (a === 'asis-todos') { const dr = AS.draft; if (dr && ASIS_K[d.v]) { Object.values(dr.marks).forEach(m => { if (!m.c && !m.libre) m.c = d.v; }); dr.dirty = true; refreshAsis(); } return; }
   if (a === 'asis-excel') { descargarAsisExcel(); return; }
   if (a === 'asis-pdf') { await descargarAsisPDF(); return; }
   if (a === 'stock-ingreso') { openSheet('stockIngreso', { id: d.id }); return; }
