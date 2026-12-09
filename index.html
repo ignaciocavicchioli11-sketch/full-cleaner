@@ -429,6 +429,14 @@ svg.i { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentCo
 .av.bsf { background: var(--bsf-soft); color: var(--bsf-ink); }
 .av.kovacs { background: var(--kov-soft); color: var(--kov-ink); }
 .av.baja { background: var(--none-soft); color: var(--none); }
+:root { --apo: #FDE047; --apo-soft: #FEF9C3; --apo-ink: #713F12; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --apo: #CA8A04; --apo-soft: #2E2608; --apo-ink: #FDE68A; } }
+:root[data-theme="dark"] { --apo: #CA8A04; --apo-soft: #2E2608; --apo-ink: #FDE68A; }
+.group-h.apoyo { background: var(--apo); color: var(--apo-ink); }
+.row.apoyo { background: var(--apo-soft); }
+.row.apoyo:hover { background: var(--apo); }
+.av.apoyo { background: var(--apo); color: var(--apo-ink); }
+.pill.apoyo { background: var(--apo); color: var(--apo-ink); }
 .r-name { display: flex; flex-direction: column; min-width: 0; }
 .r-name b { font-size: 14.5px; font-weight: 600; overflow-wrap: anywhere; }
 .r-name span, .r-meta span { font-size: 12.5px; color: var(--muted); }
@@ -1079,7 +1087,7 @@ function refreshPersonal() {
   if (otros.length) grupos.push({ dv: '', g: 'Sin división', ts: otros });
   box.innerHTML = grupos.map(({ dv, g, ts }) => `
     <section class="group">
-      <h2 class="group-h ${dv || 'general'}"><span class="g-txt"><span class="g-div">${esc(dv ? DIV[dv].nombre : 'Sin división')}</span><span class="g-name">${esc(g || 'Sin área')}</span></span><span class="g-n">${ts.length} ${ts.length === 1 ? 'persona' : 'personas'}</span></h2>
+      <h2 class="group-h ${dv || 'general'}${norm(g) === norm(APOYO_KOV) ? ' apoyo' : ''}"><span class="g-txt"><span class="g-div">${esc(dv ? DIV[dv].nombre : 'Sin división')}</span><span class="g-name">${esc(g || 'Sin área')}</span></span><span class="g-n">${ts.length} ${ts.length === 1 ? 'persona' : 'personas'}</span></h2>
       ${listaConLugares(ts, g)}
     </section>`).join('');
 }
@@ -1092,8 +1100,10 @@ function rowTrab(t) {
     pills = (esNuevo(t) ? '<span class="pill new">Nuevo</span>' : '') +
       (last ? `<span class="pill none">Última entrega: ${esc(fCorta(last.fecha))}</span>` : '<span class="pill none">Sin entregas registradas</span>');
   }
-  return `<button type="button" class="row" data-act="ficha" data-id="${esc(t.id)}">
-    <span class="av ${baja ? 'baja' : esc(t.division)}" aria-hidden="true">${esc(iniciales(t.nombre))}</span>
+  const apo = !baja && esPoolApoyo(t);
+  if (apo) pills = '<span class="pill apoyo">Apoyo</span>' + pills;
+  return `<button type="button" class="row${apo ? ' apoyo' : ''}" data-act="ficha" data-id="${esc(t.id)}">
+    <span class="av ${baja ? 'baja' : apo ? 'apoyo' : esc(t.division)}" aria-hidden="true">${esc(iniciales(t.nombre))}</span>
     <span class="r-name"><b>${esc(t.nombre)}</b><span>${esc(rutFormato(t.rut) || 'Sin RUT')}</span></span>
     <span class="r-meta cargo"><span style="color:var(--ink);font-size:13.5px">${esc(t.cargo || '—')}</span><span class="hide-m">${t.fechaIngreso ? 'Desde ' + esc(fCorta(t.fechaIngreso)) : ''}</span></span>
     <span class="r-meta hide-m"><span>Tallas</span><span style="color:var(--ink)">${esc(tallasTxt(t))}</span></span>
