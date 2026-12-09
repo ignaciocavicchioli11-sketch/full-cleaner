@@ -83,7 +83,7 @@ span.cod { cursor: default; }
 .c-L, .lg-c.c-L { background: color-mix(in srgb, #E8909A 45%, var(--surface)); color: #C00000; font-weight: 700; }
 .lg-c { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 4px; border: 1px solid var(--line-2); border-radius: 4px; font-weight: 700; font-size: 11.5px; background: var(--surface); color: var(--ink); }
 .lg-c.big { min-width: 44px; height: 40px; font-size: 18px; border-radius: 8px; margin-bottom: 4px; }
-.as-row.apoyo { background: color-mix(in srgb, var(--new-soft) 45%, var(--surface)); }
+.as-row.apoyo { background: var(--apo-soft); }
 .as-row:has(.as-quitar) { grid-template-columns: 40px minmax(0, 1fr) auto auto 32px; }
 .as-quitar { width: 32px; height: 32px; border-radius: 8px; border: 1px solid var(--line-2); background: var(--surface); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
 .as-quitar svg { width: 16px; height: 16px; }
@@ -1715,7 +1715,8 @@ function asisDiaHTML() {
   const fila = t => {
     const m = dr.marks[t.id];
     const re = m.reemplaza && trabPorId(m.reemplaza);
-    const sub = m.apoyo ? `<span class="pill new">Apoyo${re ? ' · reemplaza a ' + esc(nombreCorto(re.nombre)) : ''}</span>` : `<span>${esc(t.cargo || '')}</span>`;
+    const casa = grupoEn(t, f);
+    const sub = m.apoyo ? `<span class="pill apoyo">Apoyo ${esc(sucCorta(m.g))}${casa && casa !== m.g ? ' · viene de ' + esc(sucCorta(casa)) : ''}${re ? ' · reemplaza a ' + esc(nombreCorto(re.nombre)) : ''}</span>` : `<span>${esc(t.cargo || '')}</span>`;
     const btnL = m.libre ? `<button type="button" class="cod libre" data-act="asis-cod" data-id="${esc(t.id)}" data-v="" aria-pressed="${!m.c}" title="Libre (no le tocaba)">L</button>` : '';
     return `<div class="as-row${m.apoyo ? ' apoyo' : ''}${m.libre && !m.c ? ' libre' : ''}">
       <span class="av ${esc(t.division || '')}" aria-hidden="true">${esc(iniciales(t.nombre))}</span>
@@ -1844,7 +1845,7 @@ function asisMesHTML() {
   const cols = 4 + D.dias.length + D.totCods.length + 1;
   const body = D.grupos.map(g => `<tr class="grp"><td colspan="${cols}"><span>${esc(g.titulo)}</span></td></tr>` + g.gente.map(t => {
     const o = D.tot(t);
-    return `<tr><th scope="row" class="as-n">${esc(nombreCorto(t.nombre))}${t.apoyo ? ' <span class="pill new">apoyo</span>' : ''}</th><td class="as-x">${esc(t.rut || '')}</td><td class="as-x">${esc(t.cargo || '')}</td><td class="as-x">${t.fechaIngreso ? esc(fCorta(t.fechaIngreso)) : ''}</td>${D.dias.map(d => { const x = D.celda(t, d); return `<td class="as-c${x ? ' c-' + x.c : ''}">${x ? x.c + (x.hx ? '<i class="hx-dot" title="' + esc(hxTxt(x.hx)) + ' hrs extra"></i>' : '') : ''}</td>`; }).join('')}${D.totCods.map(c => `<td class="tot">${o[c] || ''}</td>`).join('')}<td class="tot">${hxTxt(o.hx)}</td></tr>`;
+    return `<tr><th scope="row" class="as-n">${esc(nombreCorto(t.nombre))}${t.apoyo ? ` <span class="pill apoyo">Apoyo ${esc(sucCorta(t.g))}</span>` : ''}</th><td class="as-x">${esc(t.rut || '')}</td><td class="as-x">${esc(t.cargo || '')}</td><td class="as-x">${t.fechaIngreso ? esc(fCorta(t.fechaIngreso)) : ''}</td>${D.dias.map(d => { const x = D.celda(t, d); return `<td class="as-c${x ? ' c-' + x.c : ''}">${x ? x.c + (x.hx ? '<i class="hx-dot" title="' + esc(hxTxt(x.hx)) + ' hrs extra"></i>' : '') : ''}</td>`; }).join('')}${D.totCods.map(c => `<td class="tot">${o[c] || ''}</td>`).join('')}<td class="tot">${hxTxt(o.hx)}</td></tr>`;
   }).join('')).join('');
   const titulo = `ASISTENCIA ${ASIS_AREAS[AS.area].nombre.toUpperCase()} ${mesNombre(mes).toUpperCase()}`;
   const apoyosHTML = D.apoyos.length ? `<h2 class="section-t" style="margin-top:4px">Apoyos del mes</h2><div class="movs">${D.apoyos.map(r => { const a = apoyoTxt(r); return `<button type="button" class="mov" data-act="asis-ir-dia" data-v="${esc(r.fecha)}"><span class="mov-n mas">${esc(r.codigo)}</span><span class="t-txt"><b>${esc(a.quien)}</b> en ${esc(a.donde)}<br><span class="muted">${esc(diaLargo(r.fecha))}${a.re ? ' · reemplazó a ' + esc(a.re) : ''}</span></span></button>`; }).join('')}</div>` : '';
@@ -1974,7 +1975,7 @@ function asisXlsx(area, mes, filas) {
     fila(Array.from({ length: nCols }, (_, i) => [i, i === 0 ? g.titulo.toUpperCase() : '', XS.grupo]));
     g.gente.forEach(t => {
       const o = D.tot(t);
-      fila([[0, t.nombre + (t.apoyo ? ' (APOYO)' : ''), XS.nombre], [1, t.rut || '', XS.centro], [2, (t.cargo || '').toUpperCase(), XS.centro], [3, t.fechaIngreso ? fCorta(t.fechaIngreso) : '', XS.centro],
+      fila([[0, t.nombre + (t.apoyo ? ` (APOYO ${sucCorta(t.g).toUpperCase()})` : ''), XS.nombre], [1, t.rut || '', XS.centro], [2, (t.cargo || '').toUpperCase(), XS.centro], [3, t.fechaIngreso ? fCorta(t.fechaIngreso) : '', XS.centro],
         ...D.dias.map((d, i) => { const x = D.celda(t, d); return [P + i, x ? x.c + (x.hx ? '+' + hxTxt(x.hx) : '') : '', x ? (x.c === 'L' ? XS.L : XS.cod) : XS.vacio]; }),
         ...D.totCods.map((c, i) => [P + nD + i, o[c] || 0, XS.tot]), [P + nD + D.totCods.length, o.hx ? Math.round(o.hx * 10) / 10 : 0, XS.tot]], 17);
     });
