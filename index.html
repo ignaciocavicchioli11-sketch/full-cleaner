@@ -1058,7 +1058,7 @@ function vPersonalShell() {
 function filtraTrab(f) {
   const q = norm(f.q), qr = rutLimpio(f.q);
   return S.trab.filter(t => {
-    if (f.div === 'baja') { if (t.activo !== false) return false; }
+    if (f.div === 'baja') { if (t.activo !== false || t.division !== 'bsf') return false; } // De baja: solo Bodegas San Francisco
     else { if (t.activo === false) return false; if (f.div !== 'todos' && t.division !== f.div) return false; }
     if (f.grupo && t.grupo !== f.grupo) return false;
     if (q) { const hay = norm(t.nombre).includes(q) || norm(t.cargo).includes(q) || norm(t.grupo).includes(q) || norm(t.lugar).includes(q) || (qr.length >= 3 && rutLimpio(t.rut).includes(qr)); if (!hay) return false; }
@@ -1078,12 +1078,12 @@ function listaConLugares(ts, g) {
 function refreshPersonal() {
   const f = S.f.personal;
   const act = activos();
-  const sub = $('#pSub'); if (sub) sub.textContent = `${act.length} activos · ${act.filter(t => t.division === 'bsf').length} en Bodegas San Francisco · ${act.filter(t => t.division === 'kovacs').length} en Kovacs · ${S.trab.length - act.length} de baja`;
+  const sub = $('#pSub'); if (sub) sub.textContent = `${act.length} activos · ${act.filter(t => t.division === 'bsf').length} en Bodegas San Francisco · ${act.filter(t => t.division === 'kovacs').length} en Kovacs · ${S.trab.filter(t => t.activo === false && t.division === 'bsf').length} de baja`;
   const sel = $('#pGrupo');
   if (sel && document.activeElement !== sel) {
     const opts = [];
     if (f.div !== 'kovacs') opts.push(['Bodegas San Francisco', ordenGrupos('bsf')]);
-    if (f.div !== 'bsf') opts.push(['Kovacs', ordenGrupos('kovacs')]);
+    if (f.div !== 'bsf' && f.div !== 'baja') opts.push(['Kovacs', ordenGrupos('kovacs')]);
     sel.innerHTML = `<option value="">Todas las áreas y sucursales</option>` + opts.map(([l, gs]) => `<optgroup label="${esc(l)}">${gs.map(g => `<option value="${esc(g)}"${g === f.grupo ? ' selected' : ''}>${esc(g)}</option>`).join('')}</optgroup>`).join('');
     if (f.grupo && !opts.some(o => o[1].includes(f.grupo))) { f.grupo = ''; sel.value = ''; }
   }
@@ -1092,7 +1092,7 @@ function refreshPersonal() {
   if (!S.trab.length) { box.innerHTML = `<div class="empty"><b>Todavía no hay trabajadores</b><span>Agrega el primero con el botón “Agregar trabajador”, o mándale la lista a Claude por el chat.</span></div>`; return; }
   if (!lista.length) { box.innerHTML = `<div class="empty"><b>No hay resultados</b><span>Prueba con otro nombre o quita los filtros.</span></div>`; return; }
   const grupos = [];
-  const divs = f.div === 'baja' ? ['bsf', 'kovacs'] : (f.div === 'todos' ? ['bsf', 'kovacs'] : [f.div]);
+  const divs = f.div === 'baja' ? ['bsf'] : (f.div === 'todos' ? ['bsf', 'kovacs'] : [f.div]);
   divs.forEach(dv => {
     const enDiv = lista.filter(t => t.division === dv); if (!enDiv.length) return;
     const orden = ordenGrupos(dv);
