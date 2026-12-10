@@ -985,7 +985,7 @@ function cardCategorias() {
 
 function cardPersonal(act, nB, nK) {
   const nuevos = act.filter(esNuevo).length;
-  const bajas = S.trab.filter(t => t.activo === false).length;
+  const bajas = S.trab.filter(t => t.activo === false && t.division === 'bsf').length; // solo Bodegas San Francisco
   const grupos = ordenGrupos('bsf').map(g => [g, act.filter(t => t.division === 'bsf' && t.grupo === g).length]).filter(x => x[1]);
   const pct = act.length ? nB / act.length * 100 : 0;
   return `<section class="card c-4">
