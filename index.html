@@ -84,6 +84,7 @@ span.cod { cursor: default; }
 .lg-c { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 4px; border: 1px solid var(--line-2); border-radius: 4px; font-weight: 700; font-size: 11.5px; background: var(--surface); color: var(--ink); }
 .lg-c.big { min-width: 44px; height: 40px; font-size: 18px; border-radius: 8px; margin-bottom: 4px; }
 .as-row.apoyo { background: var(--apo-soft); }
+.as-apo-t { display: inline-block; margin-top: 4px; padding: 5px 12px; border-radius: 8px; background: var(--apo); color: var(--apo-ink); }
 .as-row.fuera { grid-template-columns: 40px minmax(0, 1fr) auto; opacity: .85; }
 .as-row.fuera .as-who b { color: var(--muted); }
 .as-row:has(.as-quitar) { grid-template-columns: 40px minmax(0, 1fr) auto auto 32px; }
@@ -1867,7 +1868,7 @@ function asisMesHTML() {
     return `<tr><th scope="row" class="as-n">${esc(nombreCorto(t.nombre))}${t.apoyo ? ` <span class="pill apoyo">Apoyo ${esc(sucCorta(t.g))}</span>` : ''}</th><td class="as-x">${esc(t.rut || '')}</td><td class="as-x">${esc(t.cargo || '')}</td><td class="as-x">${t.fechaIngreso ? esc(fCorta(t.fechaIngreso)) : ''}</td>${D.dias.map(d => { const x = D.celda(t, d); return `<td class="as-c${x ? ' c-' + x.c : ''}">${x ? x.c + (x.hx ? '<i class="hx-dot" title="' + esc(hxTxt(x.hx)) + ' hrs extra"></i>' : '') : ''}</td>`; }).join('')}${D.totCods.map(c => `<td class="tot">${o[c] || ''}</td>`).join('')}<td class="tot">${hxTxt(o.hx)}</td></tr>`;
   }).join('')).join('');
   const titulo = `ASISTENCIA ${ASIS_AREAS[AS.area].nombre.toUpperCase()} ${mesNombre(mes).toUpperCase()}`;
-  const apoyosHTML = D.apoyos.length ? `<h2 class="section-t" style="margin-top:4px">Apoyos del mes</h2><div class="movs">${D.apoyos.map(r => { const a = apoyoTxt(r); return `<button type="button" class="mov" data-act="asis-ir-dia" data-v="${esc(r.fecha)}"><span class="mov-n mas">${esc(r.codigo)}</span><span class="t-txt"><b>${esc(a.quien)}</b> en ${esc(a.donde)}<br><span class="muted">${esc(diaLargo(r.fecha))}${a.re ? ' · reemplazó a ' + esc(a.re) : ''}</span></span></button>`; }).join('')}</div>` : '';
+  const apoyosHTML = D.apoyos.length ? `<h2 class="section-t as-apo-t">Apoyos del mes</h2><div class="movs">${D.apoyos.map(r => { const a = apoyoTxt(r); return `<button type="button" class="mov" data-act="asis-ir-dia" data-v="${esc(r.fecha)}"><span class="mov-n mas">${esc(r.codigo)}</span><span class="t-txt"><b>${esc(a.quien)}</b> en ${esc(a.donde)}<br><span class="muted">${esc(diaLargo(r.fecha))}${a.re ? ' · reemplazó a ' + esc(a.re) : ''}</span></span></button>`; }).join('')}</div>` : '';
   return nav + kpis + `
   <div class="as-tabla-wrap"><div class="as-titulo">${esc(titulo)}</div><table class="as-tabla"><thead>${head}</thead><tbody>${body}</tbody></table></div>
   <p class="hint">Toca un día de arriba para pasar o corregir la asistencia de ese día. El punto azul indica horas extra.</p>
@@ -1951,14 +1952,14 @@ function zipStore(files) {
 const xEsc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const colL = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
 // Estilos (índices de cellXfs), parecidos a la planilla de asistencia de Full Cleaner
-const XS = { titulo: 1, sub: 2, head: 3, nombre: 4, grupo: 5, cod: 6, L: 7, vacio: 8, tot: 9, headDom: 10, centro: 11, sucKov: 12, sucJar: 13 };
+const XS = { titulo: 1, sub: 2, head: 3, nombre: 4, grupo: 5, cod: 6, L: 7, vacio: 8, tot: 9, headDom: 10, centro: 11, sucKov: 12, sucJar: 13, apoyo: 14 };
 const XLSX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <fonts count="6"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF5F6973"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFC00000"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>
-<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4C7CB"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC00000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E7D32"/><bgColor indexed="64"/></patternFill></fill></fills>
+<fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4C7CB"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC00000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E7D32"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE047"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF808080"/></left><right style="thin"><color rgb="FF808080"/></right><top style="thin"><color rgb="FF808080"/></top><bottom style="thin"><color rgb="FF808080"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="14">
+<cellXfs count="15">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
 <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
@@ -1973,6 +1974,7 @@ const XLSX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
 <xf numFmtId="0" fontId="5" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="0" fontId="5" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
+<xf numFmtId="0" fontId="1" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -2008,7 +2010,7 @@ function asisXlsx(area, mes, filas) {
   fila([[1, 'T+2', XS.cod], [2, 'TRABAJÓ CON 2 HORAS EXTRA', 0]]);
   if (D.apoyos.length) {
     fila([]);
-    fila([[0, 'APOYOS DEL MES', XS.grupo], [1, 'FECHA', XS.grupo], [2, 'SUCURSAL', XS.grupo], [3, 'REEMPLAZÓ A', XS.grupo]]);
+    fila([[0, 'APOYOS DEL MES', XS.apoyo], [1, 'FECHA', XS.apoyo], [2, 'SUCURSAL', XS.apoyo], [3, 'REEMPLAZÓ A', XS.apoyo]]);
     D.apoyos.forEach(r => { const a = apoyoTxt(r); fila([[0, a.quien, XS.nombre], [1, fCorta(r.fecha), XS.centro], [2, a.donde.toUpperCase(), XS.centro], [3, a.re || 'Refuerzo', XS.nombre]]); });
   }
   const cols = `<cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="2" width="13" customWidth="1"/><col min="3" max="3" width="17" customWidth="1"/><col min="4" max="4" width="11" customWidth="1"/><col min="${P + 1}" max="${P + nD}" width="4.3" customWidth="1"/><col min="${P + nD + 1}" max="${nCols - 1}" width="5" customWidth="1"/><col min="${nCols}" max="${nCols}" width="8" customWidth="1"/></cols>`;
@@ -2106,7 +2108,9 @@ async function descargarAsisPDF() {
   doc.text('Códigos: L = Libre   ·   ' + D.totCods.filter(c => c !== 'L').map(c => `${c} = ${ASIS_K[c].l}`).join('   ·   ') + '   ·   HE = horas extra (punto azul en el día)', M, Math.min(y, H - 12));
   if (D.apoyos.length) {
     let yy = Math.min(y, H - 12) + 6;
-    doc.setFont('helvetica', 'bold'); doc.setTextColor(...TINTA); doc.text('Apoyos del mes', M, yy);
+    doc.setFillColor(253, 224, 71); doc.roundedRect(M, yy - 3.6, 30, 5, 1, 1, 'F');
+    doc.setFont('helvetica', 'bold'); doc.setTextColor(113, 63, 18); doc.text('Apoyos del mes', M + 2, yy);
+    doc.setTextColor(...TINTA);
     doc.setFont('helvetica', 'normal');
     D.apoyos.forEach(r => { yy += 4.2; if (yy > H - 12) { doc.addPage(); yy = 15; } const a = apoyoTxt(r); doc.text(`${fCorta(r.fecha)} · ${a.quien} en ${a.donde}${a.re ? ' · reemplazó a ' + a.re : ' · refuerzo'}`, M, yy); });
   }
