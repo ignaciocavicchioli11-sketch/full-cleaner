@@ -246,3 +246,7 @@ end $$;
 alter table public.trabajadores add column if not exists sucursal_desde date;
 alter table public.asistencia add column if not exists apoyo boolean not null default false;
 alter table public.asistencia add column if not exists reemplaza_id text;
+
+-- 2026-12-10: Equipos también para Full Lavado (carwash, mismos dueños): division 'fulllavado' y tipo Pulidora
+alter table public.equipos drop constraint if exists equipos_tipo_check;
+alter table public.equipos add constraint equipos_tipo_check check (tipo in ('Hidrolavadora', 'Aspiradora', 'Pulidora'));

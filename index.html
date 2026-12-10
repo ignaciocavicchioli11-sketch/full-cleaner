@@ -167,6 +167,13 @@ body.sin-gastos [data-nav="gastos"] { display: none !important; }
 .eq-ic.big { width: 56px; height: 56px; border-radius: 16px; }
 .eq-ic.hid { background: var(--accent-soft); color: var(--accent); }
 .eq-ic.asp { background: var(--kov-soft); color: var(--kov-ink); }
+.eq-ic.pul { background: var(--apo-soft); color: var(--apo-ink); }
+.eq-negs { margin: 0 0 16px; max-width: 360px; }
+:root { --fl: #0284C7; --fl-soft: #E0F2FE; --fl-ink: #075985; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --fl: #38BDF8; --fl-soft: #0C2D40; --fl-ink: #BAE6FD; } }
+:root[data-theme="dark"] { --fl: #38BDF8; --fl-soft: #0C2D40; --fl-ink: #BAE6FD; }
+.seg button[aria-pressed="true"].fulllavado { border-color: var(--fl); background: var(--fl-soft); color: var(--fl-ink); }
+.eq-suc.fulllavado .eq-suc-h { background: var(--fl-soft); color: var(--fl-ink); }
 .seg button svg { width: 18px; height: 18px; vertical-align: -4px; }
 .tabs3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px; padding: 4px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 14px; }
 .tabs3 button { min-height: 44px; border: none; background: transparent; border-radius: 10px; font-weight: 600; font-size: 14px; color: var(--muted); cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; padding: 0 6px; }
@@ -612,7 +619,7 @@ canvas.pad { display: block; width: 100%; aspect-ratio: 700 / 420; background: v
       <a href="#inicio" data-nav="inicio"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Panel</a>
       <a href="#personal" data-nav="personal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8"/><path d="M18 15c2.5.6 4 2.5 4 6"/></svg>Personal</a>
       <a href="#entregas" data-nav="entregas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z"/></svg>Entregas de ropa y EPP</a>
-      <a href="#equipos" data-nav="equipos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>Equipos Kovacs</a>
+      <a href="#equipos" data-nav="equipos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>Equipos</a>
       <a href="#stock" data-nav="stock"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Stock de bodega</a>
       <a href="#asistencia" data-nav="asistencia"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8.5 15l2.3 2.3 4.7-4.8"/></svg>Asistencia</a>
       <a href="#gastos" data-nav="gastos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Gastos</a>
@@ -677,6 +684,7 @@ const ICON = {
   camera: '<path d="M4 7h4l2-3h4l2 3h4v13H4z"/><circle cx="12" cy="13" r="4"/>',
   pen: '<path d="M4 20h4L20 8l-4-4L4 16z"/>',
   hidro: '<path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
+  puli: '<circle cx="12" cy="14" r="6"/><circle cx="12" cy="14" r="1.5"/><path d="M12 8V3"/><path d="M8 4h8"/>',
   aspira: '<path d="M3 8h11a3 3 0 1 0-3-3"/><path d="M3 12h15a3 3 0 1 1-3 3"/><path d="M3 16h7"/>',
   pin: '<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
   check: '<path d="m5 12 5 5 9-10"/>',
@@ -1313,16 +1321,29 @@ function refreshGastos() {
 }
 
 /* ================= Vista: Equipos (hidrolavadoras y aspiradoras en Kovacs) ================= */
-const TIPOS_EQ = ['Hidrolavadora', 'Aspiradora'];
+const TIPOS_EQ = ['Hidrolavadora', 'Aspiradora', 'Pulidora'];
 const MOTIVOS_EQ = ['Reemplazo por falla', 'Equipo nuevo', 'Otro'];
-const icTipo = t => ic(t === 'Aspiradora' ? 'aspira' : 'hidro');
+const icTipo = t => ic(t === 'Aspiradora' ? 'aspira' : t === 'Pulidora' ? 'puli' : 'hidro');
+const eqCls = t => t === 'Aspiradora' ? 'asp' : t === 'Pulidora' ? 'pul' : 'hid';
+// Negocios: Kovacs (sucursales) y Full Lavado (carwash, mismos dueños; solo registro de equipos)
+const PUNTOS_FL_DEF = ['Tottus Buin', 'Open La Florida', 'Tottus Vitacura', 'Las Vizcachas'];
+const EQ_NEG = {
+  kovacs: { nombre: 'Kovacs', lugar: 'Sucursal', lugares: 'sucursales', tipos: ['Hidrolavadora', 'Aspiradora'], base: () => cfg().sucursalesKovacs || [] },
+  fulllavado: { nombre: 'Full Lavado', lugar: 'Punto', lugares: 'puntos', tipos: ['Hidrolavadora', 'Aspiradora', 'Pulidora'], base: () => Array.isArray(cfg().puntosFullLavado) ? cfg().puntosFullLavado : PUNTOS_FL_DEF }
+};
+const EQV = { neg: 'kovacs' };
+const negDe = q => q.division === 'fulllavado' ? 'fulllavado' : 'kovacs';
+// Lugares de un negocio: los de Ajustes más cualquiera que ya tenga equipos registrados
+const eqLugares = neg => { const b = EQ_NEG[neg].base(); return b.concat([...new Set(S.equipos.filter(q => negDe(q) === neg).map(q => q.sucursal))].filter(x => x && !b.includes(x))); };
 const eqNombre = q => [q.marca, q.modelo].filter(Boolean).join(' ') || 'Marca no registrada';
 const sucCorta = s => String(s || '').replace(/^Kovacs\s+/, '');
 const equiposOrden = () => S.equipos.slice().sort((a, b) => (b.fecha || '').localeCompare(a.fecha || '') || (b.creado || '').localeCompare(a.creado || ''));
 
 function vEquipos() {
-  const sucs = cfg().sucursalesKovacs || [];
-  const lista = equiposOrden();
+  const neg = EQV.neg, N = EQ_NEG[neg];
+  const sucs = eqLugares(neg);
+  const lista = equiposOrden().filter(q => negDe(q) === neg);
+  const tiposVer = TIPOS_EQ.filter(t => N.tipos.includes(t) || lista.some(q => q.tipo === t));
   const ult = (suc, tipo) => lista.find(q => q.sucursal === suc && q.tipo === tipo);
   const cardSuc = s => {
     const n = lista.filter(q => q.sucursal === s).length;
@@ -1332,26 +1353,27 @@ function vEquipos() {
         ? `<span>Última: <strong>${esc(eqNombre(q))}</strong></span><span>${esc(fFecha(q.fecha))} · ${esc(hace(q.fecha))}</span>`
         : '<span class="muted">Sin entregas registradas</span>'}</span></div>`;
     };
-    return `<section class="eq-suc"><div class="eq-suc-h"><h3>${esc(sucCorta(s))}</h3><span class="n">${n ? n + (n === 1 ? ' entrega' : ' entregas') : 'Sin entregas'}</span></div>${fila('Hidrolavadora')}${fila('Aspiradora')}</section>`;
+    return `<section class="eq-suc ${neg}"><div class="eq-suc-h"><h3>${esc(sucCorta(s))}</h3><span class="n">${n ? n + (n === 1 ? ' entrega' : ' entregas') : 'Sin entregas'}</span></div>${tiposVer.map(fila).join('')}</section>`;
   };
   const hist = lista.length
     ? `<div class="ecards">${lista.map(q => `<button type="button" class="ecard" data-act="equipo-det" data-id="${esc(q.id)}">
-        <span class="ec-top"><span class="eq-ic ${q.tipo === 'Aspiradora' ? 'asp' : 'hid'}">${icTipo(q.tipo)}</span>
+        <span class="ec-top"><span class="eq-ic ${eqCls(q.tipo)}">${icTipo(q.tipo)}</span>
         <span class="ec-txt"><b>${esc(q.tipo)} · ${esc(eqNombre(q))}</b><span>${esc(sucCorta(q.sucursal))} · ${esc(fFecha(q.fecha))} · ${esc(hace(q.fecha))}</span></span>
         ${q.motivo ? `<span class="pill none">${esc(q.motivo)}</span>` : ''}</span></button>`).join('')}</div>`
-    : `<div class="empty"><b>Todavía no hay equipos registrados</b><span>Usa “Registrar equipo” cada vez que entregues una hidrolavadora o una aspiradora en una sucursal.</span></div>`;
-  const nH = lista.filter(q => q.tipo === 'Hidrolavadora').length, nA = lista.filter(q => q.tipo === 'Aspiradora').length;
+    : `<div class="empty"><b>Todavía no hay equipos registrados en ${esc(N.nombre)}</b><span>Usa “Registrar equipo” cada vez que entregues un equipo.</span></div>`;
+  const plural = { Hidrolavadora: 'Hidrolavadoras', Aspiradora: 'Aspiradoras', Pulidora: 'Pulidoras' };
+  const tab = k => `<button type="button" class="${k}" data-act="eq-neg" data-v="${k}" aria-pressed="${neg === k}">${esc(EQ_NEG[k].nombre)}</button>`;
   return `
   <div class="page-head">
-    <div><h1>Equipos</h1><p class="sub">Hidrolavadoras y aspiradoras entregadas en las sucursales de Kovacs.</p></div>
+    <div><h1>Equipos</h1><p class="sub">Hidrolavadoras, aspiradoras y pulidoras entregadas en Kovacs y en los carwash de Full Lavado.</p></div>
     <div class="actions"><button type="button" class="btn primary" data-act="nuevo-equipo">${ic('plus')}Registrar equipo</button></div>
   </div>
+  <div class="seg eq-negs" role="group" aria-label="Negocio">${tab('kovacs')}${tab('fulllavado')}</div>
   <div class="kpis">
-    <div class="kpi"><span>Hidrolavadoras entregadas</span><b>${nH}</b></div>
-    <div class="kpi"><span>Aspiradoras entregadas</span><b>${nA}</b></div>
+    ${tiposVer.map(t => `<div class="kpi"><span>${plural[t]} entregadas</span><b>${lista.filter(q => q.tipo === t).length}</b></div>`).join('')}
     <div class="kpi"><span>Última entrega</span><b style="font-size:18px">${lista[0] ? esc(fCorta(lista[0].fecha)) + ' · ' + esc(sucCorta(lista[0].sucursal)) : '—'}</b></div>
   </div>
-  <h2 class="section-t" style="margin-top:4px">Por sucursal</h2>
+  <h2 class="section-t" style="margin-top:4px">Por ${N.lugar.toLowerCase()}</h2>
   <div class="eq-grid">${sucs.map(cardSuc).join('')}</div>
   <h2 class="section-t" style="margin-top:4px">Historial de entregas</h2>
   ${hist}`;
@@ -1359,17 +1381,20 @@ function vEquipos() {
 
 function shEquipo({ id }) {
   const q = id ? S.equipos.find(x => x.id === id) : null;
-  const v = q || { fecha: hoyISO(), tipo: 'Hidrolavadora', motivo: 'Reemplazo por falla' };
-  const sucs = cfg().sucursalesKovacs || [];
+  const v = q || { fecha: hoyISO(), tipo: 'Hidrolavadora', motivo: 'Reemplazo por falla', division: EQV.neg };
+  const neg = negDe(v), N = EQ_NEG[neg], kovF = neg === 'kovacs';
+  const sucs = eqLugares(neg);
   const marcas = [...new Set(S.equipos.map(x => x.marca).filter(Boolean))].sort();
   const motivos = v.motivo && !MOTIVOS_EQ.includes(v.motivo) ? MOTIVOS_EQ.concat([v.motivo]) : MOTIVOS_EQ;
-  return sheetTop(q ? 'Editar equipo' : 'Registrar equipo') + `
+  return sheetTop((q ? 'Editar equipo' : 'Registrar equipo') + ' · ' + N.nombre) + `
   <form class="sheet-body form" id="fEquipo" novalidate>
     <div class="field"><span class="lbl" id="lTipoEq">¿Qué se entrega?</span><div class="seg" role="group" aria-labelledby="lTipoEq">
-      ${TIPOS_EQ.map(t => `<button type="button" data-eqtipo="${t}" aria-pressed="${v.tipo === t}">${icTipo(t)} ${t}</button>`).join('')}
-    </div><input type="hidden" id="qTipo" value="${esc(v.tipo)}"></div>
+      ${TIPOS_EQ.filter(t => N.tipos.includes(t) || t === v.tipo).map(t => `<button type="button" data-eqtipo="${t}" aria-pressed="${v.tipo === t}">${icTipo(t)} ${t}</button>`).join('')}
+    </div><input type="hidden" id="qTipo" value="${esc(v.tipo)}"><input type="hidden" id="qNeg" value="${neg}"></div>
     <div class="grid2">
-      <div class="field"><label for="qSuc">Sucursal de Kovacs</label><select class="inp" id="qSuc" data-focus><option value="">Elegir…</option>${sucs.map(s => `<option value="${esc(s)}"${s === v.sucursal ? ' selected' : ''}>${esc(sucCorta(s))}</option>`).join('')}</select><span class="err" id="eSuc" hidden></span></div>
+      ${kovF
+        ? `<div class="field"><label for="qSuc">Sucursal de Kovacs</label><select class="inp" id="qSuc" data-focus><option value="">Elegir…</option>${sucs.map(s => `<option value="${esc(s)}"${s === v.sucursal ? ' selected' : ''}>${esc(sucCorta(s))}</option>`).join('')}</select><span class="err" id="eSuc" hidden></span></div>`
+        : `<div class="field"><label for="qSuc">Punto de Full Lavado</label><input class="inp" id="qSuc" list="dlPuntos" value="${esc(v.sucursal || '')}" placeholder="Elige o escribe un punto nuevo" autocomplete="off" data-focus><datalist id="dlPuntos">${sucs.map(s => `<option value="${esc(s)}"></option>`).join('')}</datalist><span class="err" id="eSuc" hidden></span></div>`}
       <div class="field"><label for="qFecha">Fecha de entrega</label><input class="inp" type="date" id="qFecha" value="${esc(v.fecha || '')}"></div>
     </div>
     <div class="grid2">
@@ -1377,7 +1402,7 @@ function shEquipo({ id }) {
       <div class="field"><label for="qModelo">Modelo (opcional)</label><input class="inp" id="qModelo" value="${esc(v.modelo || '')}" placeholder="Ej: B4" autocomplete="off"></div>
     </div>
     <div class="field"><label for="qMotivo">Motivo de la entrega</label><select class="inp" id="qMotivo">${motivos.map(m => `<option${m === v.motivo ? ' selected' : ''}>${esc(m)}</option>`).join('')}</select></div>
-    <div class="field"><label for="qRecibe">Recibido por (opcional)</label><input class="inp" id="qRecibe" list="dlKov" value="${esc(v.recibidoPor || '')}" placeholder="Quién lo recibió en la sucursal" autocomplete="off"><datalist id="dlKov">${activos().filter(t => t.division === 'kovacs').map(t => `<option value="${esc(t.nombre)}">${esc(sucCorta(t.grupo))}</option>`).join('')}</datalist></div>
+    <div class="field"><label for="qRecibe">Recibido por (opcional)</label><input class="inp" id="qRecibe" list="${kovF ? 'dlKov' : ''}" value="${esc(v.recibidoPor || '')}" placeholder="Quién lo recibió" autocomplete="off"><datalist id="dlKov">${!kovF ? '' : activos().filter(t => t.division === 'kovacs').map(t => `<option value="${esc(t.nombre)}">${esc(sucCorta(t.grupo))}</option>`).join('')}</datalist></div>
     <div class="field"><label for="qNota">Nota (opcional)</label><textarea class="inp" id="qNota" rows="3" placeholder="Ej: la anterior dejó de dar presión">${esc(v.nota || '')}</textarea></div>
   </form>
   <div class="sheet-foot"><button type="button" class="btn" data-act="cerrar">Cancelar</button><button type="button" class="btn primary" data-act="guardar-equipo" data-id="${esc(q ? q.id : '')}">${ic('check')}Guardar</button></div>`;
@@ -1386,10 +1411,10 @@ function shEquipo({ id }) {
 function shEquipoDet({ id, confirm }) {
   const q = S.equipos.find(x => x.id === id);
   if (!q) return sheetTop('Equipo') + `<div class="sheet-body"><div class="empty">Este registro ya no existe.</div></div>`;
-  const filas = [['Equipo', q.tipo], ['Marca', q.marca || 'No registrada'], ['Modelo', q.modelo || '—'], ['Sucursal', q.sucursal], ['Fecha de entrega', `${fFecha(q.fecha)} (${hace(q.fecha)})`], ['Motivo', q.motivo || '—'], ['Recibido por', q.recibidoPor || '—']];
+  const filas = [['Equipo', q.tipo], ['Marca', q.marca || 'No registrada'], ['Modelo', q.modelo || '—'], [EQ_NEG[negDe(q)].lugar, q.sucursal + ' (' + EQ_NEG[negDe(q)].nombre + ')'], ['Fecha de entrega', `${fFecha(q.fecha)} (${hace(q.fecha)})`], ['Motivo', q.motivo || '—'], ['Recibido por', q.recibidoPor || '—']];
   return sheetTop(q.tipo + ' · ' + sucCorta(q.sucursal), `<button type="button" class="btn ghost" data-act="editar-equipo" data-id="${esc(q.id)}">${ic('edit')}Editar</button>`) + `
   <div class="sheet-body">
-    <div class="prof"><span class="eq-ic big ${q.tipo === 'Aspiradora' ? 'asp' : 'hid'}">${icTipo(q.tipo)}</span><div><h3>${esc(q.tipo)} ${esc(eqNombre(q))}</h3><div class="meta">${esc(q.sucursal)}</div></div></div>
+    <div class="prof"><span class="eq-ic big ${eqCls(q.tipo)}">${icTipo(q.tipo)}</span><div><h3>${esc(q.tipo)} ${esc(eqNombre(q))}</h3><div class="meta">${esc(q.sucursal)}</div></div></div>
     <div class="ult">${filas.map(([k, v]) => `<div><span class="u-txt"><span>${esc(k)}</span><b>${esc(v)}</b></span></div>`).join('')}</div>
     ${q.nota ? `<section class="field"><span class="section-t">Nota</span><p style="white-space:pre-wrap">${esc(q.nota)}</p></section>` : ''}
     <p class="sub" style="font-size:12.5px">Registrado el ${esc(q.creado ? horaLocal(q.creado) : '—')}${q.creadoPorEmail ? ' por ' + esc(responsable(q.creadoPorEmail).nombre) : ''}</p>
@@ -1400,16 +1425,19 @@ function shEquipoDet({ id, confirm }) {
 }
 
 async function guardarEquipo(id) {
-  const suc = $('#qSuc').value, err = $('#eSuc');
-  err.textContent = suc ? '' : 'Elige la sucursal.'; err.hidden = !!suc;
-  if (!suc) { toast('Falta elegir la sucursal.'); return; }
-  const data = { tipo: $('#qTipo').value || 'Hidrolavadora', sucursal: suc, division: 'kovacs', fecha: $('#qFecha').value || hoyISO(), marca: $('#qMarca').value.trim(), modelo: $('#qModelo').value.trim(), motivo: $('#qMotivo').value, recibidoPor: $('#qRecibe').value.trim(), nota: $('#qNota').value.trim(), actualizado: new Date().toISOString() };
+  const neg = $('#qNeg').value === 'fulllavado' ? 'fulllavado' : 'kovacs', N = EQ_NEG[neg];
+  let suc = $('#qSuc').value.trim(), err = $('#eSuc');
+  if (neg === 'fulllavado') { const igual = eqLugares(neg).find(x => norm(x) === norm(suc)); if (igual) suc = igual; }
+  err.textContent = suc ? '' : `Elige ${N.lugar === 'Punto' ? 'el punto' : 'la sucursal'}.`; err.hidden = !!suc;
+  if (!suc) { toast(`Falta elegir ${N.lugar === 'Punto' ? 'el punto' : 'la sucursal'}.`); return; }
+  const data = { tipo: $('#qTipo').value || 'Hidrolavadora', sucursal: suc, division: neg, fecha: $('#qFecha').value || hoyISO(), marca: $('#qMarca').value.trim(), modelo: $('#qModelo').value.trim(), motivo: $('#qMotivo').value, recibidoPor: $('#qRecibe').value.trim(), nota: $('#qNota').value.trim(), actualizado: new Date().toISOString() };
   const nid = id || uid('q-');
   if (!id) { data.creado = new Date().toISOString(); data.origen = 'app'; }
   const ok = await guardar(() => id ? S.db.doc('equipos/' + id).update(data) : S.db.doc('equipos/' + nid).set(data), id ? 'Cambios guardados' : 'Equipo registrado');
   if (!ok) return;
   const actual = S.equipos.find(x => x.id === nid);
   if (actual) Object.assign(actual, data); else S.equipos.push(Object.assign({ id: nid, creadoPorEmail: S.email || '' }, data));
+  EQV.neg = neg;
   if (S.view === 'equipos') renderView(false);
   openSheet('equipoDet', { id: nid });
 }
@@ -2143,6 +2171,7 @@ function vAjustes() {
     <section class="card"><div class="field"><label for="setCargos" class="card-title">Cargos</label><span class="hint">Una por línea. Aparecen como sugerencia al agregar un trabajador.</span><textarea class="inp" id="setCargos" rows="8">${esc((c.cargos || []).join('\n'))}</textarea></div></section>
     <section class="card"><div class="field"><label for="setBsf" class="card-title">Áreas de Bodegas San Francisco</label><span class="hint">Una por línea.</span><textarea class="inp" id="setBsf" rows="5">${esc((c.gruposBsf || []).join('\n'))}</textarea></div></section>
     <section class="card"><div class="field"><label for="setKov" class="card-title">Sucursales de Kovacs</label><span class="hint">Una por línea.</span><textarea class="inp" id="setKov" rows="7">${esc((c.sucursalesKovacs || []).join('\n'))}</textarea></div></section>
+    <section class="card"><div class="field"><label for="setFL" class="card-title">Puntos de Full Lavado (carwash)</label><span class="hint">Uno por línea. Solo para registrar equipos.</span><textarea class="inp" id="setFL" rows="5">${esc((Array.isArray(c.puntosFullLavado) ? c.puntosFullLavado : PUNTOS_FL_DEF).join('\n'))}</textarea></div></section>
     <section class="card"><div class="field"><label for="setFeriados" class="card-title">Feriados (asistencia)</label><span class="hint">Uno por línea, como 25/12/2026. Quedan como L (libre) para Jardineros y Kovacs.</span><textarea class="inp" id="setFeriados" rows="7">${esc((Array.isArray(c.feriados) ? c.feriados : FERIADOS_DEF).slice().sort().map(fCorta).join('\n'))}</textarea></div>
     <div class="field"><label for="setSabJardin">Jardineros: un sábado que se trabajó</label><span class="hint">Se trabaja sábado por medio; desde esta fecha se alternan los sábados libres.</span><input class="inp" type="date" id="setSabJardin" value="${esc(c.sabadoJardinTrabajado || SAB_JARDIN_DEF)}"></div></section>
   </div>
@@ -2159,7 +2188,7 @@ function leerAjustes() {
   const ps = $$('#setPrendas [data-row]').map(r => ({ nombre: $('[data-k="nombre"]', r).value.trim(), meses: Math.max(0, Number($('[data-k="meses"]', r).value) || 0), talla: $('[data-k="talla"]', r).value, div: $('[data-k="div"]', r).value })).filter(p => p.nombre);
   const feriados = [...new Set(lines('setFeriados').map(x => { const m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(x); return m ? `${m[3]}-${pad2(m[2])}-${pad2(m[1])}` : (/^\d{4}-\d{2}-\d{2}$/.test(x) ? x : ''); }).filter(Boolean))].sort();
   const sab = $('#setSabJardin') && $('#setSabJardin').value;
-  return { prendas: ps, categorias: lines('setCat'), cargos: lines('setCargos'), gruposBsf: lines('setBsf'), sucursalesKovacs: lines('setKov'), feriados, sabadoJardinTrabajado: sab && diaSem(sab) === 6 ? sab : (cfg().sabadoJardinTrabajado || SAB_JARDIN_DEF) };
+  return { prendas: ps, categorias: lines('setCat'), cargos: lines('setCargos'), gruposBsf: lines('setBsf'), sucursalesKovacs: lines('setKov'), puntosFullLavado: lines('setFL'), feriados, sabadoJardinTrabajado: sab && diaSem(sab) === 6 ? sab : (cfg().sabadoJardinTrabajado || SAB_JARDIN_DEF) };
 }
 
 /* ================= Hojas (paneles) ================= */
@@ -2558,6 +2587,7 @@ document.addEventListener('click', async ev => {
   if (a === 'editar-equipo') { openSheet('equipo', { id: d.id }); return; }
   if (a === 'equipo-det') { openSheet('equipoDet', { id: d.id }); return; }
   if (a === 'guardar-equipo') { await guardarEquipo(d.id); return; }
+  if (a === 'eq-neg') { EQV.neg = d.v === 'fulllavado' ? 'fulllavado' : 'kovacs'; renderView(false); return; }
   if (a === 'pedir-eliminar-equipo') { S.sheet.args.confirm = true; renderSheet(); return; }
   if (a === 'confirmar-eliminar-equipo') { const ok = await guardar(() => S.db.doc('equipos/' + d.id).delete(), 'Registro eliminado'); if (ok) { S.equipos = S.equipos.filter(x => x.id !== d.id); closeSheet(); renderView(false); } return; }
   if (a === 'nuevo-trabajador') { openSheet('trabajador', {}); return; }
