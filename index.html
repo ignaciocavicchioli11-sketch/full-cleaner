@@ -2800,7 +2800,7 @@ document.addEventListener('click', async ev => {
     $('#np1').value = ''; $('#np2').value = ''; S.ajustesDirty = false; toast('Contraseña cambiada'); return;
   }
   if (a === 'csv-personal') { descargarPersonal(); return; }
-  if (a === 'qn-hoja') { guardarQuin(); QS.hoja = QN_HOJAS[d.v] ? d.v : 'kovacs'; refreshQuin(true); return; }
+  if (a === 'qn-hoja') { guardarQuin(); QS.hoja = QN_HOJAS[d.v] ? d.v : 'bsf'; refreshQuin(true); return; }
   if (a === 'qn-modo') { guardarQuin(); QS.modo = d.v === 'hist' ? 'hist' : 'mes'; refreshQuin(true); return; }
   if (a === 'qn-mes') { quinMes(mesMas(QS.mes, +d.v)); return; }
   if (a === 'qn-recargar') { QS.falla = {}; refreshQuin(true); return; }
@@ -2998,15 +2998,15 @@ function descargarGastos() {
 /* ================= Vista: Quincenas ================= */
 // Un monto por persona y mes. Se guarda solo mientras se escribe.
 // S.quin[mes] = { trabajadorId: fila }. QS.pend = 'mes|trabajadorId' que falta guardar.
-const QS = { mes: mesKey(hoyISO()), hoja: 'kovacs', modo: 'mes', pend: new Set(), ver: 0, timer: null, guardando: false, error: false, falla: {} };
+const QS = { mes: mesKey(hoyISO()), hoja: 'bsf', modo: 'mes', pend: new Set(), ver: 0, timer: null, guardando: false, error: false, falla: {} };
 S.quin = {};
 const quinCargando = {};
 // Pestañas de quincenas (pantalla y Excel), en el orden que pidió la oficina
 const QN_HOJAS = {
-  kovacs: { corto: 'Kovacs', cls: 'kovacs' },
-  open: { get corto() { return ordenGrupos('clientes').every(c => norm(c).startsWith('open')) ? 'Open' : 'Open y otros'; }, cls: 'clientes' },
+  bsf: { corto: 'BSF', cls: 'bsf' },
   jardineros: { corto: 'Jardineros', cls: 'jardin' },
-  bsf: { corto: 'BSF', cls: 'bsf' }
+  kovacs: { corto: 'Kovacs', cls: 'kovacs' },
+  open: { get corto() { return ordenGrupos('clientes').every(c => norm(c).startsWith('open')) ? 'Open' : 'Open y otros'; }, cls: 'clientes' }
 };
 const QN_ORDEN = Object.keys(QN_HOJAS);
 const hojaDe = (division, grupo) => division === 'kovacs' ? 'kovacs' : division === 'clientes' ? 'open' : division === 'bsf' ? (norm(grupo) === 'jardineros' ? 'jardineros' : 'bsf') : '';
