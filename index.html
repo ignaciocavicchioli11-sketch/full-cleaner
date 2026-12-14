@@ -463,6 +463,16 @@ svg.i { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentCo
 .av.bsf { background: var(--bsf-soft); color: var(--bsf-ink); }
 .av.kovacs { background: var(--kov-soft); color: var(--kov-ink); }
 .av.baja { background: var(--none-soft); color: var(--none); }
+:root { --cli: #2563EB; --cli-soft: #BFDBFE; --cli-ink: #1E3A8A; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --cli: #60A5FA; --cli-soft: #1E3A6E; --cli-ink: #DBEAFE; } }
+:root[data-theme="dark"] { --cli: #60A5FA; --cli-soft: #1E3A6E; --cli-ink: #DBEAFE; }
+.group-h.clientes, .av.clientes, .pill.clientes, .lgrp.clientes .g-div { background: var(--cli-soft); color: var(--cli-ink); }
+.sub-h.clientes { background: color-mix(in srgb, var(--accent-soft) 75%, var(--surface)); border-bottom-color: var(--accent); }
+.seg button[aria-pressed="true"].clientes { border-color: var(--cli); background: var(--cli-soft); color: var(--cli-ink); }
+.cli-vacio { margin: 0; padding: 16px; color: var(--muted); font-size: 14px; }
+.cli-pie { padding: 10px 16px; border-top: 1px solid var(--line); }
+#cliList { display: flex; flex-direction: column; gap: 18px; }
+.kv a { color: inherit; }
 :root { --jar: #4ADE80; --jar-soft: #BBF7D0; --jar-ink: #14532D; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --jar: #16A34A; --jar-soft: #123D22; --jar-ink: #BBF7D0; } }
 :root[data-theme="dark"] { --jar: #16A34A; --jar-soft: #123D22; --jar-ink: #BBF7D0; }
@@ -555,7 +565,7 @@ textarea.inp { min-height: 90px; resize: vertical; line-height: 1.45; }
 .seg button[aria-pressed="true"].bsf { border-color: var(--bsf); background: var(--bsf-soft); color: var(--bsf-ink); }
 .seg button[aria-pressed="true"].kovacs { border-color: var(--kov); background: var(--kov-soft); color: var(--kov-ink); }
 .seg button[aria-pressed="true"].general { border-color: var(--gen); background: var(--gen-soft); color: var(--gen-ink); }
-.seg button[aria-pressed="true"]:not(.bsf):not(.kovacs):not(.general) { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
+.seg button[aria-pressed="true"]:not(.bsf):not(.kovacs):not(.general):not(.clientes) { border-color: var(--accent); background: var(--accent-soft); color: var(--ink); }
 .section-t { font-size: 12px; font-weight: 700; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 
 .prof { display: flex; gap: 14px; align-items: center; }
@@ -636,6 +646,7 @@ canvas.pad { display: block; width: 100%; aspect-ratio: 700 / 420; background: v
     <nav class="side-nav" aria-label="Secciones">
       <a href="#inicio" data-nav="inicio"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Panel</a>
       <a href="#personal" data-nav="personal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8"/><path d="M18 15c2.5.6 4 2.5 4 6"/></svg>Personal</a>
+      <a href="#clientes" data-nav="clientes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5l8-2v18M12 8l8 2v11M2 21h20"/><path d="M7.5 8.5h1M7.5 12.5h1M7.5 16.5h1M15.5 13.5h1M15.5 17h1"/></svg>Nuevos clientes</a>
       <a href="#entregas" data-nav="entregas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z"/></svg>Entregas de ropa y EPP</a>
       <a href="#equipos" data-nav="equipos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>Equipos</a>
       <a href="#stock" data-nav="stock"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Stock de bodega</a>
@@ -769,13 +780,18 @@ const DEFAULT_CONFIG = {
   categorias: ['Bencina', 'Productos de aseo', 'Insumos', 'Zapatos y EPP', 'Ropa de trabajo', 'Herramientas', 'Materiales de construcción', 'Insumos de jardín', 'Mantención de vehículos', 'Otros'],
   gruposBsf: ['Obras y reparación', 'Eléctricos', 'Bodegueros', 'Jardineros'],
   sucursalesKovacs: [],
+  clientesNuevos: [],
   cargos: ['Ayudante', 'Albañil', 'Maestro', 'Techero', 'Soldador', 'Eléctrico', 'Bodeguero', 'Jardinero', 'Lavador de autos']
 };
 const DIV = {
   bsf: { nombre: 'Bodegas San Francisco', corto: 'Bodegas SF', color: 'var(--bsf)' },
   kovacs: { nombre: 'Kovacs', corto: 'Kovacs', color: 'var(--kov)' },
+  clientes: { nombre: 'Nuevos clientes', corto: 'Nuevos clientes', color: 'var(--cli)' },
   general: { nombre: 'General (toda la empresa)', corto: 'General', color: 'var(--gen)' }
 };
+// Divisiones que tienen personal, en el orden en que se muestran
+const DIVS = ['bsf', 'kovacs', 'clientes'];
+const etqGrupo = div => div === 'kovacs' ? 'Sucursal' : div === 'clientes' ? 'Cliente' : 'Área';
 const TALLA_LBL = { polera: 'Polera', pantalon: 'Pantalón', zapato: 'Zapato' };
 const CAT_COLORS = ['var(--c1)', 'var(--c2)', 'var(--c3)', 'var(--c4)', 'var(--c5)', 'var(--c6)', 'var(--c7)', 'var(--c9)', 'var(--c10)', 'var(--c8)'];
 
@@ -792,7 +808,7 @@ const cfg = () => S.config || DEFAULT_CONFIG;
 const prendas = () => (cfg().prendas || []).filter(p => p && p.nombre);
 // Prendas que corresponden a una división ('' en la prenda = ambas divisiones).
 const prendasDe = div => div ? prendas().filter(p => !p.div || p.div === div) : prendas();
-const divPrendaSel = v => `<select class="inp" data-k="div"><option value=""${!v ? ' selected' : ''}>Ambas divisiones</option><option value="bsf"${v === 'bsf' ? ' selected' : ''}>Solo Bodegas SF</option><option value="kovacs"${v === 'kovacs' ? ' selected' : ''}>Solo Kovacs</option></select>`;
+const divPrendaSel = v => `<select class="inp" data-k="div"><option value=""${!v ? ' selected' : ''}>Todas las divisiones</option><option value="bsf"${v === 'bsf' ? ' selected' : ''}>Solo Bodegas SF</option><option value="kovacs"${v === 'kovacs' ? ' selected' : ''}>Solo Kovacs</option><option value="clientes"${v === 'clientes' ? ' selected' : ''}>Solo Nuevos clientes</option></select>`;
 const activos = () => S.trab.filter(t => t.activo !== false);
 const trabPorId = id => S.trab.find(t => t.id === id);
 
@@ -825,7 +841,7 @@ function estadosTrab(t) {
 const esNuevo = t => { const d = diasDesde(t.fechaIngreso); return d != null && d >= 0 && d <= 30; };
 const lugarDe = t => t.grupo || '';
 function ordenGrupos(div) {
-  const base = div === 'bsf' ? (cfg().gruposBsf || []) : (cfg().sucursalesKovacs || []);
+  const base = (div === 'bsf' ? cfg().gruposBsf : div === 'clientes' ? cfg().clientesNuevos : cfg().sucursalesKovacs) || [];
   const extra = [...new Set(S.trab.filter(t => t.division === div).map(lugarDe).filter(g => g && !base.includes(g)))];
   return base.concat(extra);
 }
@@ -860,7 +876,7 @@ async function guardar(fn, okMsg) {
 // Gastos está oculto por ahora (pedido del usuario, dic 2026). Cambiar a true para mostrarlo de nuevo.
 const MOSTRAR_GASTOS = false;
 document.body.classList.toggle('sin-gastos', !MOSTRAR_GASTOS);
-const VIEWS = ['inicio', 'personal', 'entregas', 'equipos', 'stock', 'asistencia', 'quincenas', 'gastos', 'ajustes'];
+const VIEWS = ['inicio', 'personal', 'clientes', 'entregas', 'equipos', 'stock', 'asistencia', 'quincenas', 'gastos', 'ajustes'];
 function route() {
   const h = (location.hash || '').replace('#', '');
   setView(VIEWS.includes(h) ? h : 'inicio');
@@ -887,6 +903,7 @@ function renderView(full) {
   }
   if (S.view === 'inicio') { if (full || !$('#dashData')) m.innerHTML = vInicioShell(); $('#dashData').innerHTML = vInicioData(); renderQRes(); }
   else if (S.view === 'personal') { if (full || !$('#pList')) m.innerHTML = vPersonalShell(); refreshPersonal(); }
+  else if (S.view === 'clientes') m.innerHTML = vClientes();
   else if (S.view === 'entregas') { if (full || !$('#eList')) m.innerHTML = vEntregasShell(); refreshEntregas(); }
   else if (S.view === 'gastos') { if (full || !$('#gData')) m.innerHTML = vGastosShell(); refreshGastos(); }
   else if (S.view === 'equipos') m.innerHTML = vEquipos();
@@ -935,10 +952,10 @@ function renderQRes() {
 }
 function vInicioData() {
   const act = activos();
-  const nB = act.filter(t => t.division === 'bsf').length, nK = act.filter(t => t.division === 'kovacs').length;
+  const nB = act.filter(t => t.division === 'bsf').length, nK = act.filter(t => t.division === 'kovacs').length, nC = act.filter(t => t.division === 'clientes').length;
   return `
     ${cardEntregas(act)}
-    ${cardPersonal(act, nB, nK)}
+    ${cardPersonal(act, nB, nK, nC)}
     ${cardRevisar(act)}
     ${MOSTRAR_GASTOS ? cardGastosMes() + cardCategorias() : ''}`;
 }
@@ -1012,18 +1029,21 @@ function cardCategorias() {
   return `<section class="card c-4"><div class="card-head"><div><h2 class="card-title">Gastos por categoría</h2><div class="card-sub">${esc(k ? mesNombre(k) : '')}</div></div></div>${body}</section>`;
 }
 
-function cardPersonal(act, nB, nK) {
+function cardPersonal(act, nB, nK, nC) {
   const nuevos = act.filter(esNuevo).length;
   const bajas = S.trab.filter(t => t.activo === false && t.division === 'bsf').length; // solo Bodegas San Francisco
   const grupos = ordenGrupos('bsf').map(g => [g, act.filter(t => t.division === 'bsf' && t.grupo === g).length]).filter(x => x[1]);
-  const pct = act.length ? nB / act.length * 100 : 0;
+  const pct = n => (act.length ? n / act.length * 100 : 0) + '%';
+  const clis = ordenGrupos('clientes').map(c => [c, act.filter(t => t.division === 'clientes' && t.grupo === c).length]);
   return `<section class="card c-4">
     <div class="card-head"><div><h2 class="card-title">Personal activo</h2><div class="big-num">${act.length} <small>trabajadores</small></div></div><a class="btn ghost" href="#personal">Ver</a></div>
-    ${act.length ? `<div class="stack" aria-hidden="true"><span style="width:${pct}%;background:var(--bsf)"></span><span style="width:${100 - pct}%;background:var(--kov)"></span></div>` : ''}
+    ${act.length ? `<div class="stack" aria-hidden="true"><span style="width:${pct(nB)};background:var(--bsf)"></span><span style="width:${pct(nK)};background:var(--kov)"></span><span style="width:${pct(nC)};background:var(--cli)"></span></div>` : ''}
     <div class="kv">
       <div><span><i class="sw" style="background:var(--bsf)"></i>Bodegas San Francisco</span><b>${nB}</b></div>
       ${grupos.map(([g, n]) => `<div><span style="padding-left:18px">${esc(g)}</span><b>${n}</b></div>`).join('')}
       <div><span><i class="sw" style="background:var(--kov)"></i>Kovacs</span><b>${nK}</b></div>
+      <div><span><i class="sw" style="background:var(--cli)"></i><a href="#clientes" data-nav="clientes">Nuevos clientes</a></span><b>${nC}</b></div>
+      ${clis.map(([c, n]) => `<div><span style="padding-left:18px">${esc(c)}</span><b>${n}</b></div>`).join('')}
       <div><span>Ingresos últimos 30 días</span><b>${nuevos}</b></div>
       <div><span>Dados de baja</span><b>${bajas}</b></div>
     </div>
@@ -1079,7 +1099,7 @@ function vPersonalShell() {
   </div>
   <div class="filters">
     <label class="search">${ic('search')}<span class="sr">Buscar trabajador</span><input id="pQ" type="search" placeholder="Buscar por nombre, RUT o cargo" value="${esc(f.q)}" autocomplete="off"></label>
-    <div class="chips" role="group" aria-label="Filtrar por división">${chip('todos', 'Todos')}${chip('bsf', 'Bodegas SF')}${chip('kovacs', 'Kovacs')}${chip('baja', 'De baja')}</div>
+    <div class="chips" role="group" aria-label="Filtrar por división">${chip('todos', 'Todos')}${chip('bsf', 'Bodegas SF')}${chip('kovacs', 'Kovacs')}${chip('clientes', 'Nuevos clientes')}${chip('baja', 'De baja')}</div>
     <label><span class="sr">Área o sucursal</span><select class="select" id="pGrupo"></select></label>
   </div>
   <div id="pList"></div>`;
@@ -1114,12 +1134,11 @@ function listaConLugares(ts, g) {
 function refreshPersonal() {
   const f = S.f.personal;
   const act = activos();
-  const sub = $('#pSub'); if (sub) sub.textContent = `${act.length} activos · ${act.filter(t => t.division === 'bsf').length} en Bodegas San Francisco · ${act.filter(t => t.division === 'kovacs').length} en Kovacs · ${S.trab.filter(t => t.activo === false && t.division === 'bsf').length} de baja`;
+  const sub = $('#pSub'); if (sub) sub.textContent = `${act.length} activos · ${act.filter(t => t.division === 'bsf').length} en Bodegas San Francisco · ${act.filter(t => t.division === 'kovacs').length} en Kovacs · ${act.filter(t => t.division === 'clientes').length} en Nuevos clientes · ${S.trab.filter(t => t.activo === false && t.division === 'bsf').length} de baja`;
   const sel = $('#pGrupo');
   if (sel && document.activeElement !== sel) {
     const opts = [];
-    if (f.div !== 'kovacs') opts.push(['Bodegas San Francisco', ordenGrupos('bsf')]);
-    if (f.div !== 'bsf' && f.div !== 'baja') opts.push(['Kovacs', ordenGrupos('kovacs')]);
+    (f.div === 'todos' ? DIVS : [f.div === 'baja' ? 'bsf' : f.div]).forEach(dv => opts.push([DIV[dv].nombre, ordenGrupos(dv)]));
     sel.innerHTML = `<option value="">Todas las áreas y sucursales</option>` + opts.map(([l, gs]) => `<optgroup label="${esc(l)}">${gs.map(g => `<option value="${esc(g)}"${g === f.grupo ? ' selected' : ''}>${esc(g)}</option>`).join('')}</optgroup>`).join('');
     if (f.grupo && !opts.some(o => o[1].includes(f.grupo))) { f.grupo = ''; sel.value = ''; }
   }
@@ -1128,14 +1147,14 @@ function refreshPersonal() {
   if (!S.trab.length) { box.innerHTML = `<div class="empty"><b>Todavía no hay trabajadores</b><span>Agrega el primero con el botón “Agregar trabajador”, o mándale la lista a Claude por el chat.</span></div>`; return; }
   if (!lista.length) { box.innerHTML = `<div class="empty"><b>No hay resultados</b><span>Prueba con otro nombre o quita los filtros.</span></div>`; return; }
   const grupos = [];
-  const divs = f.div === 'baja' ? ['bsf'] : (f.div === 'todos' ? ['bsf', 'kovacs'] : [f.div]);
+  const divs = f.div === 'baja' ? ['bsf'] : (f.div === 'todos' ? DIVS : [f.div]);
   divs.forEach(dv => {
     const enDiv = lista.filter(t => t.division === dv); if (!enDiv.length) return;
     const orden = ordenGrupos(dv);
     const gs = [...new Set(enDiv.map(lugarDe))].sort((a, b) => { const ia = orden.indexOf(a), ib = orden.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
     gs.forEach(g => grupos.push({ dv, g, ts: ordenArea(g, enDiv.filter(t => lugarDe(t) === g)) }));
   });
-  const otros = lista.filter(t => t.division !== 'bsf' && t.division !== 'kovacs');
+  const otros = lista.filter(t => !DIVS.includes(t.division));
   if (otros.length) grupos.push({ dv: '', g: 'Sin división', ts: otros });
   box.innerHTML = grupos.map(({ dv, g, ts }) => `
     <section class="group">
@@ -1183,6 +1202,7 @@ function vEntregasShell() {
       <option value="todos"${f.div === 'todos' ? ' selected' : ''}>Todas las divisiones</option>
       <option value="bsf"${f.div === 'bsf' ? ' selected' : ''}>Bodegas San Francisco</option>
       <option value="kovacs"${f.div === 'kovacs' ? ' selected' : ''}>Kovacs</option>
+      <option value="clientes"${f.div === 'clientes' ? ' selected' : ''}>Nuevos clientes</option>
     </select></label>
     <label><span class="sr">Área o sucursal</span><select class="select" id="eArea"></select></label>
   </div>
@@ -1208,7 +1228,7 @@ function refreshEntregas() {
   const pn = $('#ePendN'); if (pn) { pn.textContent = nPend || ''; pn.hidden = !nPend; }
 
   // Menú de áreas (y lugares, ej: Jardineros · Laguna Caren) según la división elegida
-  const divs = f.div === 'todos' ? ['bsf', 'kovacs'] : [f.div];
+  const divs = f.div === 'todos' ? DIVS : [f.div];
   const opciones = divs.map(dv => {
     const gs = ordenGrupos(dv).filter(g => S.trab.some(t => t.division === dv && t.grupo === g && t.activo !== false));
     if (!gs.length) return '';
@@ -1221,14 +1241,14 @@ function refreshEntregas() {
   const valor = f.grupo ? `${f.grupo}|${f.lugar || ''}` : '';
   const sel = $('#eArea');
   if (sel && document.activeElement !== sel) {
-    sel.innerHTML = `<option value="">${f.div === 'kovacs' ? 'Todas las sucursales' : 'Todas las áreas'}</option>` + opciones;
+    sel.innerHTML = `<option value="">${f.div === 'kovacs' ? 'Todas las sucursales' : f.div === 'clientes' ? 'Todos los clientes' : 'Todas las áreas'}</option>` + opciones;
     sel.value = valor;
     if (sel.value !== valor) { f.grupo = ''; f.lugar = ''; sel.value = ''; }
   }
 
   const pasa = t => t && (f.div === 'todos' || t.division === f.div) && (!f.grupo || t.grupo === f.grupo) && (!f.lugar || t.lugar === f.lugar) && (!q || norm(t.nombre).includes(q));
   const ordenG = t => { const o = ordenGrupos(t.division); const i = o.indexOf(t.grupo); return i < 0 ? 99 : i; };
-  const cmpT = (a, b) => (a.division || '').localeCompare(b.division || '') || ordenG(a) - ordenG(b) || (a.lugar ? 0 : 1) - (b.lugar ? 0 : 1) || (a.lugar || '').localeCompare(b.lugar || '') || norm(a.nombre).localeCompare(norm(b.nombre));
+  const cmpT = (a, b) => DIVS.indexOf(a.division) - DIVS.indexOf(b.division) || ordenG(a) - ordenG(b) || (a.lugar ? 0 : 1) - (b.lugar ? 0 : 1) || (a.lugar || '').localeCompare(b.lugar || '') || norm(a.nombre).localeCompare(norm(b.nombre));
   const tDe = e => trabPorId(e.trabajadorId) || { division: e.division, grupo: e.grupo, lugar: '', nombre: e.trabajadorNombre || '', cargo: '' };
   const lugarTxt = t => (t.grupo || '') + (t.lugar ? ' · ' + t.lugar : '');
   const av = t => `<span class="av ${esc(t.division || '')}" aria-hidden="true">${esc(iniciales(t.nombre))}</span>`;
@@ -2012,15 +2032,15 @@ function zipStore(files) {
 const xEsc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const colL = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
 // Estilos (índices de cellXfs), parecidos a la planilla de asistencia de Full Cleaner
-const XS = { titulo: 1, sub: 2, head: 3, nombre: 4, grupo: 5, cod: 6, L: 7, vacio: 8, tot: 9, headDom: 10, centro: 11, sucKov: 12, sucJar: 13, apoyo: 14, A: 15, monto: 16, subT: 17, subM: 18, totT: 19, totM: 20, areaBsf: 21, lugar: 22 };
+const XS = { titulo: 1, sub: 2, head: 3, nombre: 4, grupo: 5, cod: 6, L: 7, vacio: 8, tot: 9, headDom: 10, centro: 11, sucKov: 12, sucJar: 13, apoyo: 14, A: 15, monto: 16, subT: 17, subM: 18, totT: 19, totM: 20, areaBsf: 21, lugar: 22, cliente: 23 };
 const XLSX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0"/></numFmts>
 <fonts count="6"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF5F6973"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFC00000"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>
-<fills count="10"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4C7CB"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC00000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E7D32"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE047"/><bgColor indexed="64"/></patternFill></fill>${['FF1F2937', 'FFC2410C', 'FFDCFCE7'].map(c => `<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>
+<fills count="11"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4C7CB"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC00000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E7D32"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE047"/><bgColor indexed="64"/></patternFill></fill>${['FF1F2937', 'FFC2410C', 'FFDCFCE7', 'FF1D4ED8'].map(c => `<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF808080"/></left><right style="thin"><color rgb="FF808080"/></right><top style="thin"><color rgb="FF808080"/></top><bottom style="thin"><color rgb="FF808080"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="23">
+<cellXfs count="24">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
 <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
@@ -2037,7 +2057,7 @@ const XLSX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xf numFmtId="0" fontId="5" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="0" fontId="1" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="0" fontId="1" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-${[[164, 0, 0, 'right'], [0, 1, 2, 'left'], [164, 1, 2, 'right'], [0, 5, 7, 'left'], [164, 5, 7, 'right'], [0, 5, 8, 'left'], [0, 1, 9, 'left']].map(([n, f, r, h]) => `<xf numFmtId="${n}" fontId="${f}" fillId="${r}" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="center"/></xf>`).join('\n')}
+${[[164, 0, 0, 'right'], [0, 1, 2, 'left'], [164, 1, 2, 'right'], [0, 5, 7, 'left'], [164, 5, 7, 'right'], [0, 5, 8, 'left'], [0, 1, 9, 'left'], [0, 5, 10, 'left']].map(([n, f, r, h]) => `<xf numFmtId="${n}" fontId="${f}" fillId="${r}" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="center"/></xf>`).join('\n')}
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -2199,6 +2219,40 @@ async function descargarAsisPDF() {
   doc.save(asisNombreArchivo('pdf'));
 }
 
+/* ================= Vista: Nuevos clientes ================= */
+// Clientes que no son Bodegas San Francisco ni Kovacs. La lista está en config.clientesNuevos;
+// su personal tiene division 'clientes' y el nombre del cliente en grupo.
+function vClientes() {
+  const gente = activos().filter(t => t.division === 'clientes'), cs = ordenGrupos('clientes'), sin = gente.filter(t => !t.grupo);
+  const tarjeta = (c, ts) => `<section class="group">
+    <h2 class="group-h clientes"><span class="g-txt"><span class="g-div">Cliente</span><span class="g-name">${esc(c || 'Sin cliente asignado')}</span></span><span class="g-n">${ts.length} ${ts.length === 1 ? 'persona' : 'personas'}</span></h2>
+    ${ts.length ? listaConLugares(ts, c) : '<p class="cli-vacio">Todavía no hay trabajadores en este cliente.</p>'}
+    ${c ? `<div class="cli-pie"><button type="button" class="btn sm" data-act="nuevo-trabajador" data-div="clientes" data-grupo="${esc(c)}">${ic('plus')}Agregar trabajador</button></div>` : ''}
+  </section>`;
+  return `
+  <div class="page-head">
+    <div><h1>Nuevos clientes</h1><p class="sub">${cs.length} ${cs.length === 1 ? 'cliente' : 'clientes'} · ${gente.length} ${gente.length === 1 ? 'trabajador' : 'trabajadores'}</p></div>
+    <div class="actions"><button type="button" class="btn primary" data-act="nuevo-cliente">${ic('plus')}Agregar cliente</button></div>
+  </div>
+  <div id="cliList">${cs.length || sin.length
+    ? cs.map(c => tarjeta(c, ordenArea(c, gente.filter(t => t.grupo === c)))).join('') + (sin.length ? tarjeta('', ordenArea('', sin)) : '')
+    : '<div class="empty"><b>Todavía no hay clientes nuevos</b><span>Agrega el primero con el botón “Agregar cliente”.</span></div>'}</div>`;
+}
+function shCliente() {
+  return sheetTop('Agregar cliente') + `
+  <div class="sheet-body form">
+    <div class="field"><label for="cNombre">Nombre del cliente</label><input class="inp" id="cNombre" placeholder="Ej: Open Vallenar" autocomplete="off" data-focus><span class="err" id="eCliente" hidden></span><span class="hint">Después le agregas sus trabajadores.</span></div>
+  </div>
+  <div class="sheet-foot"><button type="button" class="btn" data-act="cerrar">Cancelar</button><button type="button" class="btn primary" data-act="guardar-cliente">${ic('check')}Agregar cliente</button></div>`;
+}
+async function guardarCliente() {
+  const nombre = $('#cNombre').value.trim().replace(/\s+/g, ' '), e = $('#eCliente');
+  const msg = !nombre ? 'Escribe el nombre del cliente.' : ordenGrupos('clientes').some(c => norm(c) === norm(nombre)) ? 'Ese cliente ya está agregado.' : '';
+  e.textContent = msg; e.hidden = !msg; if (msg) return;
+  const nueva = Object.assign({}, S.config || {}, { clientesNuevos: (cfg().clientesNuevos || []).concat([nombre]), actualizado: new Date().toISOString() });
+  if (await guardar(() => S.db.doc('config/general').set(nueva), `${nombre} fue agregado`)) { S.config = nueva; closeSheet(); renderView(false); }
+}
+
 /* ================= Vista: Ajustes ================= */
 function vAjustes() {
   const c = cfg();
@@ -2223,6 +2277,7 @@ function vAjustes() {
     <section class="card"><div class="field"><label for="setCargos" class="card-title">Cargos</label><span class="hint">Una por línea. Aparecen como sugerencia al agregar un trabajador.</span><textarea class="inp" id="setCargos" rows="8">${esc((c.cargos || []).join('\n'))}</textarea></div></section>
     <section class="card"><div class="field"><label for="setBsf" class="card-title">Áreas de Bodegas San Francisco</label><span class="hint">Una por línea.</span><textarea class="inp" id="setBsf" rows="5">${esc((c.gruposBsf || []).join('\n'))}</textarea></div></section>
     <section class="card"><div class="field"><label for="setKov" class="card-title">Sucursales de Kovacs</label><span class="hint">Una por línea.</span><textarea class="inp" id="setKov" rows="7">${esc((c.sucursalesKovacs || []).join('\n'))}</textarea></div></section>
+    <section class="card"><div class="field"><label for="setCli" class="card-title">Nuevos clientes</label><span class="hint">Uno por línea.</span><textarea class="inp" id="setCli" rows="5">${esc((c.clientesNuevos || []).join('\n'))}</textarea></div></section>
     <section class="card"><div class="field"><label for="setFL" class="card-title">Puntos de Full Lavado (carwash)</label><span class="hint">Uno por línea. Solo para registrar equipos.</span><textarea class="inp" id="setFL" rows="5">${esc((Array.isArray(c.puntosFullLavado) ? c.puntosFullLavado : PUNTOS_FL_DEF).join('\n'))}</textarea></div></section>
     <section class="card"><div class="field"><label for="setFeriados" class="card-title">Feriados (asistencia)</label><span class="hint">Uno por línea, como 25/12/2026. Quedan como L (libre) para Jardineros y Kovacs.</span><textarea class="inp" id="setFeriados" rows="7">${esc((Array.isArray(c.feriados) ? c.feriados : FERIADOS_DEF).slice().sort().map(fCorta).join('\n'))}</textarea></div>
     <div class="field"><label for="setSabJardin">Jardineros: un sábado que se trabajó</label><span class="hint">Se trabaja sábado por medio; desde esta fecha se alternan los sábados libres.</span><input class="inp" type="date" id="setSabJardin" value="${esc(c.sabadoJardinTrabajado || SAB_JARDIN_DEF)}"></div></section>
@@ -2240,7 +2295,7 @@ function leerAjustes() {
   const ps = $$('#setPrendas [data-row]').map(r => ({ nombre: $('[data-k="nombre"]', r).value.trim(), meses: Math.max(0, Number($('[data-k="meses"]', r).value) || 0), talla: $('[data-k="talla"]', r).value, div: $('[data-k="div"]', r).value })).filter(p => p.nombre);
   const feriados = [...new Set(lines('setFeriados').map(x => { const m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(x); return m ? `${m[3]}-${pad2(m[2])}-${pad2(m[1])}` : (/^\d{4}-\d{2}-\d{2}$/.test(x) ? x : ''); }).filter(Boolean))].sort();
   const sab = $('#setSabJardin') && $('#setSabJardin').value;
-  return { prendas: ps, categorias: lines('setCat'), cargos: lines('setCargos'), gruposBsf: lines('setBsf'), sucursalesKovacs: lines('setKov'), puntosFullLavado: lines('setFL'), feriados, sabadoJardinTrabajado: sab && diaSem(sab) === 6 ? sab : (cfg().sabadoJardinTrabajado || SAB_JARDIN_DEF) };
+  return { prendas: ps, categorias: lines('setCat'), cargos: lines('setCargos'), gruposBsf: lines('setBsf'), sucursalesKovacs: lines('setKov'), clientesNuevos: lines('setCli'), puntosFullLavado: lines('setFL'), feriados, sabadoJardinTrabajado: sab && diaSem(sab) === 6 ? sab : (cfg().sabadoJardinTrabajado || SAB_JARDIN_DEF) };
 }
 
 /* ================= Hojas (paneles) ================= */
@@ -2262,6 +2317,7 @@ function renderSheet() {
   const keep = $('.sheet-body', p) ? $('.sheet-body', p).scrollTop : 0;
   if (kind === 'ficha') p.innerHTML = shFicha(args);
   else if (kind === 'trabajador') p.innerHTML = shTrabajador(args);
+  else if (kind === 'cliente') p.innerHTML = shCliente();
   else if (kind === 'entrega') { p.innerHTML = shEntregaForm(args); setupEntregaForm(); }
   else if (kind === 'entregaDet') { p.innerHTML = shEntregaDet(args); padApi = $('#detPad') ? makePad($('#detPad'), () => { const h = $('#detHint'); if (h) h.hidden = true; }) : null; }
   else if (kind === 'gasto') p.innerHTML = shGasto(args);
@@ -2322,9 +2378,9 @@ function firmaSVG(f, cls) {
 }
 
 /* ---- Agregar / editar trabajador ---- */
-function shTrabajador({ id }) {
+function shTrabajador({ id, div, grupo }) {
   const t = id ? trabPorId(id) : null;
-  const v = t || { division: S.f.personal.div === 'kovacs' ? 'kovacs' : 'bsf', tallas: {} };
+  const v = t || { division: div || (DIVS.includes(S.f.personal.div) ? S.f.personal.div : 'bsf'), grupo: grupo || '', tallas: {} };
   const tl = v.tallas || {};
   const tallasPolera = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
   return sheetTop(t ? 'Editar trabajador' : 'Agregar trabajador') + `
@@ -2337,9 +2393,10 @@ function shTrabajador({ id }) {
     <div class="field"><span class="lbl" id="lDiv">División</span><div class="seg" role="group" aria-labelledby="lDiv">
       <button type="button" class="bsf" data-tdiv="bsf" aria-pressed="${v.division === 'bsf'}">Bodegas San Francisco</button>
       <button type="button" class="kovacs" data-tdiv="kovacs" aria-pressed="${v.division === 'kovacs'}">Kovacs</button>
+      <button type="button" class="clientes" data-tdiv="clientes" aria-pressed="${v.division === 'clientes'}">Nuevos clientes</button>
     </div><input type="hidden" id="tDiv" value="${esc(v.division || 'bsf')}"></div>
     <div class="grid2">
-      <div class="field"><label for="tGrupo" id="lGrupo">${v.division === 'kovacs' ? 'Sucursal' : 'Área'}</label><select class="inp" id="tGrupo">${grupoOpts(v.division || 'bsf', v.grupo)}</select></div>
+      <div class="field"><label for="tGrupo" id="lGrupo">${etqGrupo(v.division)}</label><select class="inp" id="tGrupo">${grupoOpts(v.division || 'bsf', v.grupo)}</select></div>
       <div class="field"><label for="tCargo">Cargo</label><input class="inp" id="tCargo" list="dlCargos" value="${esc(v.cargo || '')}" autocomplete="off"><datalist id="dlCargos">${(cfg().cargos || []).map(c => `<option value="${esc(c)}"></option>`).join('')}</datalist></div>
     </div>
     <div class="field"><label for="tSucDesde">En esta sucursal o área desde (opcional)</label><input class="inp" type="date" id="tSucDesde" value="${esc(v.sucursalDesde || '')}"${t ? ` data-orig="${esc(t.grupo || '')}"` : ''}><span class="hint">Si se cambia de sucursal, pon desde qué día. La asistencia de antes queda en la sucursal anterior.</span></div>
@@ -2594,7 +2651,7 @@ document.addEventListener('click', async ev => {
   if (d.gdiv) { S.f.gastos.div = d.gdiv; $$('[data-gdiv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.gdiv === d.gdiv)); refreshGastos(); return; }
   if (d.goto) { if (d.modo) S.f.entregas.modo = d.modo; go(d.goto); return; }
   if (d.eqtipo) { $('#qTipo').value = d.eqtipo; $$('[data-eqtipo]').forEach(b => b.setAttribute('aria-pressed', b.dataset.eqtipo === d.eqtipo)); return; }
-  if (d.tdiv) { $('#tDiv').value = d.tdiv; $$('[data-tdiv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tdiv === d.tdiv)); $('#tGrupo').innerHTML = grupoOpts(d.tdiv, ''); $('#lGrupo').textContent = d.tdiv === 'kovacs' ? 'Sucursal' : 'Área'; return; }
+  if (d.tdiv) { $('#tDiv').value = d.tdiv; $$('[data-tdiv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.tdiv === d.tdiv)); $('#tGrupo').innerHTML = grupoOpts(d.tdiv, ''); $('#lGrupo').textContent = etqGrupo(d.tdiv); return; }
   if (d.gsel) { $('#gDiv').value = d.gsel; $$('[data-gsel]').forEach(b => b.setAttribute('aria-pressed', b.dataset.gsel === d.gsel)); $('#eDiv').hidden = true; return; }
 
   const a = d.act;
@@ -2642,7 +2699,9 @@ document.addEventListener('click', async ev => {
   if (a === 'eq-neg') { EQV.neg = d.v === 'fulllavado' ? 'fulllavado' : 'kovacs'; renderView(false); return; }
   if (a === 'pedir-eliminar-equipo') { S.sheet.args.confirm = true; renderSheet(); return; }
   if (a === 'confirmar-eliminar-equipo') { const ok = await guardar(() => S.db.doc('equipos/' + d.id).delete(), 'Registro eliminado'); if (ok) { S.equipos = S.equipos.filter(x => x.id !== d.id); closeSheet(); renderView(false); } return; }
-  if (a === 'nuevo-trabajador') { openSheet('trabajador', {}); return; }
+  if (a === 'nuevo-trabajador') { openSheet('trabajador', { div: d.div, grupo: d.grupo }); return; }
+  if (a === 'nuevo-cliente') { openSheet('cliente'); return; }
+  if (a === 'guardar-cliente') { guardarCliente(); return; }
   if (a === 'editar-trabajador') { openSheet('trabajador', { id: d.id }); return; }
   if (a === 'nueva-entrega') {
     if (!activos().length) { toast('Primero agrega trabajadores en Personal.'); return; }
@@ -2725,7 +2784,7 @@ document.addEventListener('click', async ev => {
     $('#np1').value = ''; $('#np2').value = ''; S.ajustesDirty = false; toast('Contraseña cambiada'); return;
   }
   if (a === 'csv-personal') { descargarPersonal(); return; }
-  if (a === 'qn-div') { guardarQuin(); QS.div = d.v === 'kovacs' ? 'kovacs' : 'bsf'; refreshQuin(true); return; }
+  if (a === 'qn-div') { guardarQuin(); QS.div = DIVS.includes(d.v) ? d.v : 'bsf'; refreshQuin(true); return; }
   if (a === 'qn-mes') { quinMes(mesMas(QS.mes, +d.v)); return; }
   if (a === 'qn-recargar') { QS.falla[QS.mes] = false; refreshQuin(true); return; }
   if (a === 'qn-reintentar') { guardarQuin(); return; }
@@ -2770,6 +2829,7 @@ document.addEventListener('change', ev => {
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape' && S.sheet) { closeSheet(); return; }
   if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.qn !== undefined) { ev.preventDefault(); const ins = $$('[data-qn]'), sig = ins[ins.indexOf(ev.target) + 1]; if (sig) { sig.focus(); sig.select(); } else ev.target.blur(); return; }
+  if (ev.key === 'Enter' && ev.target.id === 'cNombre') { ev.preventDefault(); guardarCliente(); return; }
   if (ev.key === 'Enter' && ev.target.id === 'qPanel') { ev.preventDefault(); const first = $('#qRes button'); if (first) first.click(); return; }
   if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('tr[data-act]')) { ev.preventDefault(); ev.target.click(); }
 });
@@ -2908,7 +2968,7 @@ function bajar(nombre, texto) {
 function descargarPersonal() {
   const ps = prendas();
   const rows = [['Nombre', 'RUT', 'División', 'Área / sucursal', 'Lugar', 'Cargo', 'Fecha ingreso', 'Estado', 'Talla polera', 'Talla pantalón', 'Talla zapato', 'Teléfono'].concat(ps.map(p => 'Última ' + p.nombre))];
-  const porArea = ['bsf', 'kovacs'].flatMap(dv => { const enDiv = S.trab.filter(t => t.division === dv); return [...new Set(ordenGrupos(dv).concat(''))].flatMap(g => ordenArea(g, enDiv.filter(t => lugarDe(t) === g))); });
+  const porArea = DIVS.flatMap(dv => { const enDiv = S.trab.filter(t => t.division === dv); return [...new Set(ordenGrupos(dv).concat(''))].flatMap(g => ordenArea(g, enDiv.filter(t => lugarDe(t) === g))); });
   porArea.concat(S.trab.filter(t => !porArea.includes(t))).forEach(t => {
     const x = t.tallas || {};
     rows.push([t.nombre, rutFormato(t.rut), DIV[t.division] ? DIV[t.division].nombre : '', t.grupo, t.lugar, t.cargo, fCorta(t.fechaIngreso), t.activo === false ? 'De baja' : 'Activo', x.polera, x.pantalon, x.zapato, t.telefono].concat(ps.map(p => { const u = ultima(t.id, p.nombre); return u ? fCorta(u.fecha) : ''; })));
@@ -2929,7 +2989,7 @@ function descargarGastos() {
 const QS = { mes: mesKey(hoyISO()), div: 'bsf', pend: new Set(), ver: 0, timer: null, guardando: false, error: false, falla: {} };
 S.quin = {};
 const quinCargando = {};
-const QN_DIV = { bsf: { corto: 'BSF', nombre: 'Bodegas San Francisco' }, kovacs: { corto: 'Kovacs', nombre: 'Kovacs' } };
+const QN_DIV = { bsf: { corto: 'BSF', nombre: 'Bodegas San Francisco' }, kovacs: { corto: 'Kovacs', nombre: 'Kovacs' }, clientes: { corto: 'Nuevos clientes', nombre: 'Nuevos clientes' } };
 
 async function cargarQuin(mes) {
   if (!sb || !S.session || quinCargando[mes]) return;
@@ -2965,7 +3025,7 @@ function quinDatos(div, mes) {
     const xs = gente.filter(x => x.g === g);
     const lugares = [...new Set(xs.map(x => x.lugar))].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b));
     const subs = lugares.map(l => ({ lugar: lugares.length === 1 && !l ? '' : (l || 'Resto de ' + g), gente: ordenArea(g, xs.filter(x => x.lugar === l), x => x.t) }));
-    return { g, titulo: div === 'kovacs' ? sucCorta(g) || 'Sin sucursal' : g || 'Sin área', subs, n: xs.length, total: suma(xs) };
+    return { g, titulo: div === 'kovacs' ? sucCorta(g) || 'Sin sucursal' : g || (div === 'clientes' ? 'Sin cliente' : 'Sin área'), subs, n: xs.length, total: suma(xs) };
   });
   return { grupos, n: gente.length, total: suma(gente), faltan: gente.filter(x => x.monto == null), raros: gente.filter(x => x.monto > 0 && x.monto < 1000) };
 }
@@ -3004,7 +3064,7 @@ function quinHTML() {
     return `<label class="qn-row"><span class="qn-i">${i}</span><span class="as-who"><b>${esc(t.nombre)}</b><span>${esc(sub)}</span></span><span class="qn-in"><span aria-hidden="true">$</span><input class="inp${x.monto > 0 && x.monto < 1000 ? ' raro' : ''}" type="text" inputmode="numeric" autocomplete="off" data-qn="${esc(t.id)}" value="${x.monto == null ? '' : miles(x.monto)}" placeholder="Sin anotar" aria-label="Quincena de ${esc(t.nombre)}"></span></label>`;
   };
   return nav + `
-  <div class="seg" role="group" aria-label="División">${tab('bsf')}${tab('kovacs')}</div>
+  <div class="seg" role="group" aria-label="División">${DIVS.map(tab).join('')}</div>
   <div class="kpis" id="qnKpis">${quinKpis()}</div>
   <div class="as-estado" id="qnEstado">${quinEstado(D)}</div>
   ${D.n ? `<div class="qn-grupos">${D.grupos.map((g, gi) => {
@@ -3014,9 +3074,9 @@ function quinHTML() {
   }).join('')}</div>` : `<div class="empty"><b>No hay personas de ${esc(QN_DIV[div].nombre)} en este mes</b></div>`}`;
 }
 function quinKpis() {
-  const B = quinDatos('bsf', QS.mes), K = quinDatos('kovacs', QS.mes);
+  const Ds = DIVS.map(dv => quinDatos(dv, QS.mes));
   const k = (n, d) => `<div class="kpi"><span>${n}</span><b>${clp(d.total)}</b><span>${d.n - d.faltan.length} de ${d.n} anotadas</span></div>`;
-  return k('Total BSF', B) + k('Total Kovacs', K) + `<div class="kpi"><span>Total general</span><b>${clp(B.total + K.total)}</b><span>${esc(capi(mesNombre(QS.mes)))}</span></div>`;
+  return DIVS.map((dv, i) => k('Total ' + QN_DIV[dv].corto, Ds[i])).join('') + `<div class="kpi"><span>Total general</span><b>${clp(Ds.reduce((a, x) => a + x.total, 0))}</b><span>${esc(capi(mesNombre(QS.mes)))}</span></div>`;
 }
 // Montos del mes anterior que se pueden traer a quienes todavía no tienen
 function quinCopiables(D) {
@@ -3088,7 +3148,7 @@ function quinMes(mes) {
   guardarQuin(); QS.mes = mes; QS.falla[mes] = false; refreshQuin(true);
 }
 
-/* ---- Excel de quincenas: una hoja BSF y otra Kovacs ---- */
+/* ---- Excel de quincenas: una hoja por división (BSF, Kovacs, Nuevos clientes) ---- */
 function quinHoja(div, mes, primera) {
   const D = quinDatos(div, mes), H = xlsxFilas(), N = 6;
   // Banda de color a todo el ancho; si lleva monto (m), el texto ocupa hasta la columna E
@@ -3103,7 +3163,7 @@ function quinHoja(div, mes, primera) {
   const subt = [];
   D.grupos.forEach((g, gi) => {
     if (gi) H.fila([[0, '', 0]], 9);
-    const st = norm(g.g) === norm(APOYO_KOV) ? XS.apoyo : div === 'kovacs' ? XS.sucKov : norm(g.g) === 'jardineros' ? XS.sucJar : XS.areaBsf;
+    const st = norm(g.g) === norm(APOYO_KOV) ? XS.apoyo : div === 'kovacs' ? XS.sucKov : div === 'clientes' ? XS.cliente : norm(g.g) === 'jardineros' ? XS.sucJar : XS.areaBsf;
     const ini = banda(18, `${g.titulo.toUpperCase()}  (${g.n})`, st) + 1;
     let i = 0, fin = ini;
     g.subs.forEach(su => {
@@ -3127,13 +3187,13 @@ function quinHoja(div, mes, primera) {
 </worksheet>`
   };
 }
-const quinXlsx = mes => xlsxLibro([quinHoja('bsf', mes, true), quinHoja('kovacs', mes, false)]);
+const quinXlsx = mes => xlsxLibro(DIVS.map((dv, i) => quinHoja(dv, mes, i === 0)));
 function descargarQuincenas() {
   const mes = QS.mes;
   if (!S.quin[mes]) { toast('Espera a que carguen las quincenas.'); return; }
   try {
     bajarXlsx(quinXlsx(mes), `quincenas-${mes}.xlsx`);
-    const f = quinDatos('bsf', mes).faltan.length + quinDatos('kovacs', mes).faltan.length;
+    const f = DIVS.reduce((a, dv) => a + quinDatos(dv, mes).faltan.length, 0);
     toast(f ? `Excel descargado. Ojo: ${f === 1 ? 'falta 1 persona' : `faltan ${f} personas`} por anotar.` : 'Excel descargado');
   } catch (e) { console.error(e); toast('No se pudo descargar el Excel.'); }
 }
@@ -3225,8 +3285,11 @@ async function generarComprobante(e) {
   fila('Nombre', t.nombre);
   fila('RUT', rutFormato(t.rut) || 'No registrado');
   fila('Cargo', t.cargo || '—');
-  fila('Cliente / división', DIV[t.division] ? DIV[t.division].nombre : '—');
-  fila('Área o sucursal', (t.grupo || '—') + (t.lugar ? ' · ' + t.lugar : ''));
+  if (t.division === 'clientes') fila('Cliente', (t.grupo || '—') + (t.lugar ? ' · ' + t.lugar : ''));
+  else {
+    fila('Cliente / división', DIV[t.division] ? DIV[t.division].nombre : '—');
+    fila('Área o sucursal', (t.grupo || '—') + (t.lugar ? ' · ' + t.lugar : ''));
+  }
   y += 3;
   seccion('ENTREGA');
   const dF = parseISO(e.fecha);

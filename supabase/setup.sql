@@ -282,3 +282,7 @@ grant select, insert, update, delete on public.quincenas to authenticated;
 do $$ begin
   begin alter publication supabase_realtime add table public.quincenas; exception when duplicate_object then null; end;
 end $$;
+
+-- 2026-12-14: personal de "Nuevos clientes" (division 'clientes'; el cliente va en grupo y la lista en config.clientesNuevos)
+alter table public.trabajadores drop constraint if exists trabajadores_division_check;
+alter table public.trabajadores add constraint trabajadores_division_check check (division in ('bsf', 'kovacs', 'clientes'));
