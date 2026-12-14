@@ -116,7 +116,6 @@ span.cod { cursor: default; }
 .qh tfoot td { background: var(--surface-2); font-weight: 700; }
 .qh .qh-g th:first-child, .qh .qh-g td { font-family: var(--f-display); font-size: 15px; font-weight: 700; padding: 8px 14px; background: var(--gen-soft); color: var(--ink); }
 .qh .qh-g.kovacs > * { background: var(--kov-soft) !important; color: var(--kov-ink) !important; }
-.qh .qh-g.apoyo > * { background: var(--apo) !important; color: var(--apo-ink) !important; }
 .qh .qh-g.clientes > * { background: var(--cli-soft) !important; color: var(--cli-ink) !important; }
 .qh .qh-g.jardin > * { background: var(--jar) !important; color: var(--jar-ink) !important; }
 .qh .qh-g.bsf > * { background: var(--bsf-soft) !important; color: var(--bsf-ink) !important; }
@@ -3016,7 +3015,8 @@ const quinCargando = {};
 const quinHojas = () => [{ id: 'bsf', corto: 'BSF', cls: 'bsf' }, { id: 'jardineros', corto: 'Jardineros', cls: 'jardin' }, { id: 'kovacs', corto: 'Kovacs', cls: 'kovacs' },
   ...familias().map(f => ({ id: 'c:' + f, corto: f, cls: 'clientes' }))];
 const quinHojaDe = id => { const hs = quinHojas(); return hs.find(h => h.id === id) || hs[0]; };
-const hojaDe = (division, grupo) => division === 'kovacs' ? 'kovacs' : division === 'clientes' ? 'c:' + familiaDe(grupo) : division === 'bsf' ? (norm(grupo) === 'jardineros' ? 'jardineros' : 'bsf') : '';
+// Los apoyos de Kovacs no van: se les paga a diario y la quincena es solo para la gente fija
+const hojaDe = (division, grupo) => division === 'kovacs' ? (esPoolApoyo({ grupo }) ? '' : 'kovacs') : division === 'clientes' ? 'c:' + familiaDe(grupo) : division === 'bsf' ? (norm(grupo) === 'jardineros' ? 'jardineros' : 'bsf') : '';
 // Dentro de cada pestaña se separa por sucursal, cliente o área; en Jardineros, por lugar
 const quinClave = (hoja, grupo, lugar) => (hoja === 'jardineros' ? lugar : grupo) || '';
 function quinAgrupar(hoja, xs) {
@@ -3090,7 +3090,6 @@ function refreshQuin(forzar) {
   box.innerHTML = quinHTML();
   const tabla = $('.qh-caja', box); if (tabla) tabla.scrollLeft = tabla.scrollWidth; // el mes más nuevo queda a la vista
 }
-const qnCls = (hoja, g) => norm(g) === norm(APOYO_KOV) ? 'kovacs apoyo' : quinHojaDe(hoja).cls;
 function quinHTML() {
   const mes = QS.mes, hasta = mesMas(mesKey(hoyISO()), 1);
   const nav = `<div class="as-nav">
@@ -3117,7 +3116,7 @@ function quinHTML() {
   return cab + hojas + `
   <div class="kpis" id="qnKpis">${quinKpis()}</div>
   <div class="as-estado" id="qnEstado">${quinEstado(D)}</div>
-  ${D.n ? `<div class="qn-grupos">${D.grupos.map((g, gi) => `<section class="group"><h2 class="group-h ${qnCls(hoja, g.g)}"><span class="g-txt"><span class="g-div">${esc(N.corto)} · ${g.gente.length} ${g.gente.length === 1 ? 'persona' : 'personas'}${esPorIngreso(g.g) ? ' · por fecha de ingreso' : ''}</span><span class="g-name">${esc(g.titulo)}</span></span><span class="g-n qn-tot" data-qn-tot="${gi}">${clp(g.total)}</span></h2>
+  ${D.n ? `<div class="qn-grupos">${D.grupos.map((g, gi) => `<section class="group"><h2 class="group-h ${N.cls}"><span class="g-txt"><span class="g-div">${esc(N.corto)} · ${g.gente.length} ${g.gente.length === 1 ? 'persona' : 'personas'}${esPorIngreso(g.g) ? ' · por fecha de ingreso' : ''}</span><span class="g-name">${esc(g.titulo)}</span></span><span class="g-n qn-tot" data-qn-tot="${gi}">${clp(g.total)}</span></h2>
       ${g.gente.map((x, i) => fila(x, i + 1, g.g)).join('')}</section>`).join('')}</div>` : `<div class="empty"><b>No hay personas de ${esc(N.corto)} en este mes</b></div>`}`;
 }
 function quinHistHTML(hoja) {
@@ -3126,7 +3125,7 @@ function quinHistHTML(hoja) {
   const corto = m => `${capi(mesCorto(m))} ${m.slice(2, 4)}`, c = v => v ? clp(v) : '<span class="qh-no">–</span>';
   return `<p class="sub">Lo que ha pedido cada persona entre ${esc(mesNombre(H.meses[0]))} y ${esc(mesNombre(H.meses[n - 1]))}.</p>
   <div class="qh-caja"><table class="qh"><thead><tr><th scope="col">Nombre</th>${H.meses.map(m => `<th scope="col">${esc(corto(m))}</th>`).join('')}<th scope="col">Total</th></tr></thead>
-  ${H.grupos.map(g => `<tbody><tr class="qh-g ${qnCls(hoja, g.g)}"><th scope="colgroup">${esc(g.titulo)}</th><td colspan="${n + 1}"></td></tr>${g.gente.map(x => `<tr><th scope="row">${esc(x.t.nombre)}</th>${x.montos.map(v => `<td>${c(v)}</td>`).join('')}<td><b>${clp(x.monto)}</b></td></tr>`).join('')}</tbody>`).join('')}
+  ${H.grupos.map(g => `<tbody><tr class="qh-g ${N.cls}"><th scope="colgroup">${esc(g.titulo)}</th><td colspan="${n + 1}"></td></tr>${g.gente.map(x => `<tr><th scope="row">${esc(x.t.nombre)}</th>${x.montos.map(v => `<td>${c(v)}</td>`).join('')}<td><b>${clp(x.monto)}</b></td></tr>`).join('')}</tbody>`).join('')}
   <tfoot><tr><th scope="row">Total ${esc(N.corto)}</th>${H.totales.map(v => `<td>${c(v)}</td>`).join('')}<td>${clp(H.total)}</td></tr></tfoot></table></div>`;
 }
 function quinKpis() {
@@ -3202,14 +3201,14 @@ function quinMes(mes) {
 /* ---- Excel de quincenas: una hoja por pestaña; solo área, nombre y monto ---- */
 function quinHoja(hoja, mes, primera) {
   const N = quinHojaDe(hoja), H = xlsxFilas(), nombre = N.corto.toUpperCase(), sumas = [];
-  const color = { kovacs: [XS.sucKov, XS.kovM], clientes: [XS.cliente, XS.clienteM], jardin: [XS.sucJar, XS.jarM], bsf: [XS.areaBsf, XS.areaBsfM] }[N.cls];
+  const [st, stM] = { kovacs: [XS.sucKov, XS.kovM], clientes: [XS.cliente, XS.clienteM], jardin: [XS.sucJar, XS.jarM], bsf: [XS.areaBsf, XS.areaBsfM] }[N.cls];
   const grupos = quinDatos(hoja, mes).grupos; // salen todos; quien no pidió o no tiene monto va con $0
   H.fila([[0, `QUINCENAS ${nombre} ${mesNombre(mes).toUpperCase()}`, XS.titulo]], 22);
   H.fila([[0, EMPRESA.nombre, XS.sub]]);
   let r = H.fila([[0, 'NOMBRE COMPLETO', XS.head], [1, 'MONTO', XS.head]], 20);
   grupos.forEach((g, gi) => {
     if (gi) r = H.fila([[0, '', 0]], 8);
-    const [st, stM] = norm(g.g) === norm(APOYO_KOV) ? [XS.apoyo, XS.apoyoM] : color, n = g.gente.length;
+    const n = g.gente.length;
     r = H.fila([[0, g.titulo.toUpperCase(), st], [1, { f: `SUM(B${r + 2}:B${r + 1 + n})`, v: g.total }, stM]], 19);
     sumas.push('B' + r);
     g.gente.forEach(x => { r = H.fila([[0, x.t.nombre, XS.nombre], [1, x.monto || 0, XS.monto]], 17); });
