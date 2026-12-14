@@ -96,6 +96,23 @@ span.cod { cursor: default; }
 @media (max-width: 699px) { .as-row:has(.as-quitar) { grid-template-columns: 40px minmax(0, 1fr) auto 32px; } .as-row:has(.as-quitar) .as-hx { grid-column: 3; } .as-quitar { grid-row: 1; grid-column: 4; } }
 .cod.libre[aria-pressed="true"] { background: color-mix(in srgb, #E8909A 45%, var(--surface)); border-color: #E8909A; color: #C00000; }
 .as-row.libre .as-who b { color: var(--muted); }
+#qnData { display: flex; flex-direction: column; gap: 16px; }
+.qn-row { display: grid; grid-template-columns: 26px minmax(0, 1fr) 168px; gap: 12px; align-items: center; padding: 8px 16px; border-top: 1px solid var(--line); cursor: text; }
+.group-h + .qn-row, .sub-h + .qn-row { border-top: none; }
+.qn-row:focus-within { background: var(--accent-soft); }
+.qn-i { font-size: 12.5px; color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+.qn-in { position: relative; display: block; }
+.qn-in > span { position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); font-weight: 600; pointer-events: none; }
+.qn-in .inp { padding-left: 26px; text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.qn-in .inp::placeholder { font-weight: 500; font-size: 13.5px; }
+.qn-in .inp.raro { border-color: var(--warn); background: var(--warn-soft); }
+.qn-grupos { display: flex; flex-direction: column; gap: 18px; }
+.group-h .g-n.qn-tot { font-size: 15px; font-weight: 700; font-variant-numeric: tabular-nums; }
+@media (max-width: 479px) {
+  .qn-row { grid-template-columns: 20px minmax(0, 1fr) 132px; gap: 8px; padding: 8px 12px; }
+  nav.tabs { padding-left: 4px; padding-right: 4px; }
+  nav.tabs a { min-width: 0; flex: 1 1 0; font-size: 10px; letter-spacing: -.01em; }
+}
 .as-libre { display: flex; align-items: center; gap: 10px; margin: 0; font-size: 13.5px; color: var(--muted); }
 .as-tabla .as-n { position: sticky; left: 0; z-index: 1; background: var(--surface); text-align: left; padding: 6px 10px; font-weight: 600; min-width: 150px; border-right: 1px solid var(--line); }
 .as-tabla thead .as-n { z-index: 2; background: var(--surface-2); }
@@ -623,6 +640,7 @@ canvas.pad { display: block; width: 100%; aspect-ratio: 700 / 420; background: v
       <a href="#equipos" data-nav="equipos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>Equipos</a>
       <a href="#stock" data-nav="stock"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Stock de bodega</a>
       <a href="#asistencia" data-nav="asistencia"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8.5 15l2.3 2.3 4.7-4.8"/></svg>Asistencia</a>
+      <a href="#quincenas" data-nav="quincenas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg>Quincenas</a>
       <a href="#gastos" data-nav="gastos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Gastos</a>
       <a href="#ajustes" data-nav="ajustes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</a>
     </nav>
@@ -646,6 +664,7 @@ canvas.pad { display: block; width: 100%; aspect-ratio: 700 / 420; background: v
     <a href="#equipos" data-nav="equipos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>Equipos</a>
     <a href="#stock" data-nav="stock"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Stock</a>
     <a href="#asistencia" data-nav="asistencia"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16" rx="2"/><path d="M3 9.5h18M8 2.5v4M16 2.5v4M8.5 15l2.3 2.3 4.7-4.8"/></svg>Asistencia</a>
+    <a href="#quincenas" data-nav="quincenas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="19" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 9.5v5M18 9.5v5"/></svg>Quincenas</a>
     <a href="#gastos" data-nav="gastos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h6"/></svg>Gastos</a>
   </nav>
 </div>
@@ -841,7 +860,7 @@ async function guardar(fn, okMsg) {
 // Gastos está oculto por ahora (pedido del usuario, dic 2026). Cambiar a true para mostrarlo de nuevo.
 const MOSTRAR_GASTOS = false;
 document.body.classList.toggle('sin-gastos', !MOSTRAR_GASTOS);
-const VIEWS = ['inicio', 'personal', 'entregas', 'equipos', 'stock', 'asistencia', 'gastos', 'ajustes'];
+const VIEWS = ['inicio', 'personal', 'entregas', 'equipos', 'stock', 'asistencia', 'quincenas', 'gastos', 'ajustes'];
 function route() {
   const h = (location.hash || '').replace('#', '');
   setView(VIEWS.includes(h) ? h : 'inicio');
@@ -873,6 +892,7 @@ function renderView(full) {
   else if (S.view === 'equipos') m.innerHTML = vEquipos();
   else if (S.view === 'stock') m.innerHTML = vStock();
   else if (S.view === 'asistencia') { if (full || !$('#aData')) m.innerHTML = vAsistenciaShell(); refreshAsis(); }
+  else if (S.view === 'quincenas') { if (full || !$('#qnData')) m.innerHTML = vQuincenasShell(); refreshQuin(full); }
   else if (S.view === 'ajustes') { if (full || !S.ajustesDirty) m.innerHTML = vAjustes(); }
 }
 const allLoaded = () => S.loaded.t && S.loaded.e && S.loaded.g && S.loaded.c;
@@ -1074,6 +1094,13 @@ function filtraTrab(f) {
     return true;
   }).sort((a, b) => norm(a.nombre).localeCompare(norm(b.nombre)));
 }
+// Obras y reparación y Eléctricos van por antigüedad (fecha de ingreso); el resto, por nombre
+const POR_INGRESO = ['obras y reparacion', 'electricos'];
+const esPorIngreso = g => POR_INGRESO.includes(norm(g));
+function ordenArea(g, xs, f) {
+  const t = f || (x => x), nom = (a, b) => norm(t(a).nombre).localeCompare(norm(t(b).nombre));
+  return xs.slice().sort(esPorIngreso(g) ? (a, b) => (t(a).fechaIngreso || '9999').localeCompare(t(b).fechaIngreso || '9999') || nom(a, b) : nom);
+}
 // Dentro de un área, separa por lugar fijo (ej: Laguna Caren); los sin lugar quedan juntos al final.
 function listaConLugares(ts, g) {
   const lugares = [...new Set(ts.map(t => t.lugar || ''))];
@@ -1106,13 +1133,13 @@ function refreshPersonal() {
     const enDiv = lista.filter(t => t.division === dv); if (!enDiv.length) return;
     const orden = ordenGrupos(dv);
     const gs = [...new Set(enDiv.map(lugarDe))].sort((a, b) => { const ia = orden.indexOf(a), ib = orden.indexOf(b); return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib); });
-    gs.forEach(g => grupos.push({ dv, g, ts: enDiv.filter(t => lugarDe(t) === g) }));
+    gs.forEach(g => grupos.push({ dv, g, ts: ordenArea(g, enDiv.filter(t => lugarDe(t) === g)) }));
   });
   const otros = lista.filter(t => t.division !== 'bsf' && t.division !== 'kovacs');
   if (otros.length) grupos.push({ dv: '', g: 'Sin división', ts: otros });
   box.innerHTML = grupos.map(({ dv, g, ts }) => `
     <section class="group">
-      <h2 class="group-h ${dv || 'general'}${norm(g) === norm(APOYO_KOV) ? ' apoyo' : dv === 'bsf' && norm(g) === 'jardineros' ? ' jardin' : ''}"><span class="g-txt"><span class="g-div">${esc(dv ? DIV[dv].nombre : 'Sin división')}</span><span class="g-name">${esc(g || 'Sin área')}</span></span><span class="g-n">${ts.length} ${ts.length === 1 ? 'persona' : 'personas'}</span></h2>
+      <h2 class="group-h ${dv || 'general'}${norm(g) === norm(APOYO_KOV) ? ' apoyo' : dv === 'bsf' && norm(g) === 'jardineros' ? ' jardin' : ''}"><span class="g-txt"><span class="g-div">${esc(dv ? DIV[dv].nombre : 'Sin división')}${esPorIngreso(g) ? ' · por fecha de ingreso' : ''}</span><span class="g-name">${esc(g || 'Sin área')}</span></span><span class="g-n">${ts.length} ${ts.length === 1 ? 'persona' : 'personas'}</span></h2>
       ${listaConLugares(ts, g)}
     </section>`).join('');
 }
@@ -1130,7 +1157,7 @@ function rowTrab(t) {
   return `<button type="button" class="row${apo ? ' apoyo' : ''}" data-act="ficha" data-id="${esc(t.id)}">
     <span class="av ${baja ? 'baja' : apo ? 'apoyo' : t.division === 'bsf' && norm(t.grupo) === 'jardineros' ? 'jardin' : esc(t.division)}" aria-hidden="true">${esc(iniciales(t.nombre))}</span>
     <span class="r-name"><b>${esc(t.nombre)}</b><span>${esc(rutFormato(t.rut) || 'Sin RUT')}</span></span>
-    <span class="r-meta cargo"><span style="color:var(--ink);font-size:13.5px">${esc(t.cargo || '—')}</span><span class="hide-m">${t.fechaIngreso ? 'Desde ' + esc(fCorta(t.fechaIngreso)) : ''}</span></span>
+    <span class="r-meta cargo"><span style="color:var(--ink);font-size:13.5px">${esc(t.cargo || '—')}</span><span${esPorIngreso(t.grupo) ? '' : ' class="hide-m"'}>${t.fechaIngreso ? 'Desde ' + esc(fCorta(t.fechaIngreso)) : ''}</span></span>
     <span class="r-meta hide-m"><span>Tallas</span><span style="color:var(--ink)">${esc(tallasTxt(t))}</span></span>
     <span class="r-pills">${pills}</span>
     <span class="r-go">${ic('chev')}</span>
@@ -1985,14 +2012,15 @@ function zipStore(files) {
 const xEsc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const colL = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
 // Estilos (índices de cellXfs), parecidos a la planilla de asistencia de Full Cleaner
-const XS = { titulo: 1, sub: 2, head: 3, nombre: 4, grupo: 5, cod: 6, L: 7, vacio: 8, tot: 9, headDom: 10, centro: 11, sucKov: 12, sucJar: 13, apoyo: 14, A: 15 };
+const XS = { titulo: 1, sub: 2, head: 3, nombre: 4, grupo: 5, cod: 6, L: 7, vacio: 8, tot: 9, headDom: 10, centro: 11, sucKov: 12, sucJar: 13, apoyo: 14, A: 15, monto: 16, subT: 17, subM: 18, totT: 19, totM: 20, areaBsf: 21, lugar: 22 };
 const XLSX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0"/></numFmts>
 <fonts count="6"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF5F6973"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFC00000"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>
-<fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4C7CB"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC00000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E7D32"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE047"/><bgColor indexed="64"/></patternFill></fill></fills>
+<fills count="10"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4C7CB"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC00000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E7D32"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE047"/><bgColor indexed="64"/></patternFill></fill>${['FF1F2937', 'FFC2410C', 'FFDCFCE7'].map(c => `<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF808080"/></left><right style="thin"><color rgb="FF808080"/></right><top style="thin"><color rgb="FF808080"/></top><bottom style="thin"><color rgb="FF808080"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="16">
+<cellXfs count="23">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
 <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
@@ -2009,19 +2037,45 @@ const XLSX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xf numFmtId="0" fontId="5" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="0" fontId="1" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="0" fontId="1" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+${[[164, 0, 0, 'right'], [0, 1, 2, 'left'], [164, 1, 2, 'right'], [0, 5, 7, 'left'], [164, 5, 7, 'right'], [0, 5, 8, 'left'], [0, 1, 9, 'left']].map(([n, f, r, h]) => `<xf numFmtId="${n}" fontId="${f}" fillId="${r}" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="center"/></xf>`).join('\n')}
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
-function asisXlsx(area, mes, filas) {
-  const D = asisMesDatos(area, mes, filas), nD = D.dias.length;
-  const filasX = []; let r = 0;
+// Filas de una hoja. Cada celda es [columna, valor, estilo]; el valor puede ser { f: fórmula, v: resultado }.
+function xlsxFilas() {
+  const filas = []; let r = 0;
   const celda = (c, v, st) => {
     const ref = colL(c) + r;
     if (v === '' || v == null) return `<c r="${ref}" s="${st || 0}"/>`;
     if (typeof v === 'number') return `<c r="${ref}" s="${st || 0}"><v>${v}</v></c>`;
+    if (v.f) return `<c r="${ref}" s="${st || 0}"><f>${xEsc(v.f)}</f><v>${v.v}</v></c>`;
     return `<c r="${ref}" s="${st || 0}" t="inlineStr"><is><t xml:space="preserve">${xEsc(v)}</t></is></c>`;
   };
-  const fila = (cells, alto) => { r++; filasX.push(`<row r="${r}"${alto ? ` ht="${alto}" customHeight="1"` : ''}>${cells.map(([c, v, st]) => celda(c, v, st)).join('')}</row>`); };
+  return {
+    fila: (cells, alto) => { r++; filas.push(`<row r="${r}"${alto ? ` ht="${alto}" customHeight="1"` : ''}>${cells.map(([c, v, st]) => celda(c, v, st)).join('')}</row>`); return r; },
+    xml: () => filas.join('')
+  };
+}
+// Arma el archivo .xlsx con una o más hojas: [{ nombre, xml, titulos: '$3:$4' (filas que se repiten al imprimir) }]
+function xlsxLibro(hojas) {
+  const cab = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', n = hojas.length;
+  return zipStore([
+    ['[Content_Types].xml', `${cab}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${hojas.map((h, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
+    ['_rels/.rels', `${cab}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ['xl/workbook.xml', `${cab}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${rel}"><sheets>${hojas.map((h, i) => `<sheet name="${xEsc(h.nombre)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><definedNames>${hojas.map((h, i) => `<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${xEsc(h.nombre)}'!${h.titulos}</definedName>`).join('')}</definedNames></workbook>`],
+    ['xl/_rels/workbook.xml.rels', `${cab}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${hojas.map((h, i) => `<Relationship Id="rId${i + 1}" Type="${rel}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${n + 1}" Type="${rel}/styles" Target="styles.xml"/></Relationships>`],
+    ['xl/styles.xml', XLSX_STYLES],
+    ...hojas.map((h, i) => [`xl/worksheets/sheet${i + 1}.xml`, h.xml])
+  ]);
+}
+function bajarXlsx(bytes, nombre) {
+  const url = URL.createObjectURL(new Blob([bytes], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
+  const a = document.createElement('a'); a.href = url; a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+function asisXlsx(area, mes, filas) {
+  const D = asisMesDatos(area, mes, filas), nD = D.dias.length;
+  const hojaX = xlsxFilas(), fila = hojaX.fila;
   const totCols = [...D.totCods, 'Hrs extra'], P = 4, nCols = P + nD + totCols.length;
   const sinBorde = Array.from({ length: P }, (_, i) => [i, '', XS.head]);
   fila([[0, `ASISTENCIA ${ASIS_AREAS[area].nombre.toUpperCase()} ${mesNombre(mes).toUpperCase()}`, XS.titulo]], 22);
@@ -2053,26 +2107,16 @@ function asisXlsx(area, mes, filas) {
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
 <sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="1" ySplit="4" topLeftCell="B5" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>
-<sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${filasX.join('')}</sheetData>
+<sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${hojaX.xml()}</sheetData>
 <pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>
 <pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
 </worksheet>`;
-  const hoja = capi(mesNombre(mes)).slice(0, 31);
-  return zipStore([
-    ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
-    ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
-    ['xl/workbook.xml', `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xEsc(hoja)}" sheetId="1" r:id="rId1"/></sheets><definedNames><definedName name="_xlnm.Print_Titles" localSheetId="0">'${xEsc(hoja)}'!$3:$4</definedName></definedNames></workbook>`],
-    ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
-    ['xl/styles.xml', XLSX_STYLES],
-    ['xl/worksheets/sheet1.xml', sheet]
-  ]);
+  return xlsxLibro([{ nombre: capi(mesNombre(mes)).slice(0, 31), xml: sheet, titulos: '$3:$4' }]);
 }
 function descargarAsisExcel() {
   const filas = S.asis[AS.mes]; if (!filas) return;
   try {
-    const url = URL.createObjectURL(new Blob([asisXlsx(AS.area, AS.mes, filas)], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' }));
-    const a = document.createElement('a'); a.href = url; a.download = asisNombreArchivo('xlsx'); document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 3000); toast('Excel descargado');
+    bajarXlsx(asisXlsx(AS.area, AS.mes, filas), asisNombreArchivo('xlsx')); toast('Excel descargado');
   } catch (e) { console.error(e); toast('No se pudo descargar el Excel.'); }
 }
 async function descargarAsisPDF() {
@@ -2681,12 +2725,23 @@ document.addEventListener('click', async ev => {
     $('#np1').value = ''; $('#np2').value = ''; S.ajustesDirty = false; toast('Contraseña cambiada'); return;
   }
   if (a === 'csv-personal') { descargarPersonal(); return; }
+  if (a === 'qn-div') { guardarQuin(); QS.div = d.v === 'kovacs' ? 'kovacs' : 'bsf'; refreshQuin(true); return; }
+  if (a === 'qn-mes') { quinMes(mesMas(QS.mes, +d.v)); return; }
+  if (a === 'qn-recargar') { QS.falla[QS.mes] = false; refreshQuin(true); return; }
+  if (a === 'qn-reintentar') { guardarQuin(); return; }
+  if (a === 'qn-copiar') {
+    const ant = S.quin[mesMas(QS.mes, -1)] || {}, cop = quinCopiables(quinDatos(QS.div, QS.mes));
+    cop.forEach(x => quinPoner(x.t.id, Number(ant[x.t.id].monto) || 0));
+    guardarQuin(); refreshQuin(true); toast(cop.length === 1 ? '1 monto copiado. Revísalo antes de mandar el Excel.' : `${cop.length} montos copiados. Revísalos antes de mandar el Excel.`); return;
+  }
+  if (a === 'qn-excel') { descargarQuincenas(); return; }
   if (a === 'csv-gastos') { descargarGastos(); return; }
 });
 
 document.addEventListener('input', ev => {
   const t = ev.target;
   if (t.id === 'qPanel') renderQRes();
+  else if (t.dataset && t.dataset.qn !== undefined) quinEscribir(t);
   else if (t.id === 'snTallas') { const prev = {}; leerQty($('#snQty')).forEach(x => { prev[x.talla] = x.n; }); $('#snQty').innerHTML = qtyGrid([...new Set(t.value.split(',').map(tallaKey).filter(Boolean))], prev, 'snq'); }
   else if (t.dataset && t.dataset.asisHx !== undefined) { const dr = AS.draft; if (dr && dr.marks[t.dataset.id]) { dr.marks[t.dataset.id].hx = t.value; if (!dr.dirty) { dr.dirty = true; const pl = $('.as-estado .pill'); if (pl) { pl.className = 'pill warn'; pl.textContent = 'Cambios sin guardar'; } } } }
   else if (t.id === 'pQ') { S.f.personal.q = t.value; refreshPersonal(); }
@@ -2696,6 +2751,7 @@ document.addEventListener('input', ev => {
   else if (t.dataset && t.dataset.extra !== undefined) { const x = entForm.extras[+t.dataset.extra]; if (x) x[t.dataset.xk] = t.value; }
   else if (S.view === 'ajustes' && t.closest && t.closest('#main')) S.ajustesDirty = true;
 });
+document.addEventListener('focusout', ev => { if (ev.target.dataset && ev.target.dataset.qn !== undefined) guardarQuin(); });
 document.addEventListener('change', ev => {
   const t = ev.target;
   if (t.id === 'pGrupo') { S.f.personal.grupo = t.value; refreshPersonal(); }
@@ -2706,12 +2762,14 @@ document.addEventListener('change', ev => {
   else if (t.id === 'aFecha') asisCambiarFecha(t.value);
   else if (t.id === 'apSuc') { const r = $('#apRee'); if (r) r.innerHTML = apoyoReemplazaOpts(t.value); }
   else if (t.id === 'tGrupo') { const sd = $('#tSucDesde'); if (sd && sd.dataset.orig !== undefined && !sd.value && t.value !== sd.dataset.orig) sd.value = hoyISO(); }
+  else if (t.id === 'qnMes') quinMes(t.value);
   else if (t.id === 'aMes') { if (/^\d{4}-\d{2}$/.test(t.value)) { AS.mes = t.value; refreshAsis(); } }
   else if (t.id === 'tRut') { if (rutValido(t.value)) t.value = rutFormato(t.value); }
   else if (S.view === 'ajustes' && t.closest && t.closest('#main')) S.ajustesDirty = true;
 });
 document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape' && S.sheet) { closeSheet(); return; }
+  if (ev.key === 'Enter' && ev.target.dataset && ev.target.dataset.qn !== undefined) { ev.preventDefault(); const ins = $$('[data-qn]'), sig = ins[ins.indexOf(ev.target) + 1]; if (sig) { sig.focus(); sig.select(); } else ev.target.blur(); return; }
   if (ev.key === 'Enter' && ev.target.id === 'qPanel') { ev.preventDefault(); const first = $('#qRes button'); if (first) first.click(); return; }
   if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.matches && ev.target.matches('tr[data-act]')) { ev.preventDefault(); ev.target.click(); }
 });
@@ -2850,7 +2908,8 @@ function bajar(nombre, texto) {
 function descargarPersonal() {
   const ps = prendas();
   const rows = [['Nombre', 'RUT', 'División', 'Área / sucursal', 'Lugar', 'Cargo', 'Fecha ingreso', 'Estado', 'Talla polera', 'Talla pantalón', 'Talla zapato', 'Teléfono'].concat(ps.map(p => 'Última ' + p.nombre))];
-  S.trab.slice().sort((a, b) => (a.division || '').localeCompare(b.division || '') || norm(a.nombre).localeCompare(norm(b.nombre))).forEach(t => {
+  const porArea = ['bsf', 'kovacs'].flatMap(dv => { const enDiv = S.trab.filter(t => t.division === dv); return [...new Set(ordenGrupos(dv).concat(''))].flatMap(g => ordenArea(g, enDiv.filter(t => lugarDe(t) === g))); });
+  porArea.concat(S.trab.filter(t => !porArea.includes(t))).forEach(t => {
     const x = t.tallas || {};
     rows.push([t.nombre, rutFormato(t.rut), DIV[t.division] ? DIV[t.division].nombre : '', t.grupo, t.lugar, t.cargo, fCorta(t.fechaIngreso), t.activo === false ? 'De baja' : 'Activo', x.polera, x.pantalon, x.zapato, t.telefono].concat(ps.map(p => { const u = ultima(t.id, p.nombre); return u ? fCorta(u.fecha) : ''; })));
   });
@@ -2862,6 +2921,221 @@ function descargarGastos() {
   const rows = [['Fecha', 'Proveedor', 'RUT proveedor', 'N° factura', 'Categoría', 'División', 'Neto', 'IVA', 'Total', 'Detalle', 'Revisado']];
   lista.forEach(g => rows.push([fCorta(g.fecha), g.proveedor, g.rutProveedor, g.numero, g.categoria, DIV[g.division] ? DIV[g.division].nombre : '', g.neto || 0, g.iva || 0, g.total || 0, g.detalle, g.revisado ? 'Sí' : 'No']));
   bajar(`gastos-full-cleaner-${f.mes === 'todos' ? 'todos' : f.mes}.csv`, csv(rows));
+}
+
+/* ================= Vista: Quincenas ================= */
+// Un monto por persona y mes. Se guarda solo mientras se escribe.
+// S.quin[mes] = { trabajadorId: fila }. QS.pend = 'mes|trabajadorId' que falta guardar.
+const QS = { mes: mesKey(hoyISO()), div: 'bsf', pend: new Set(), ver: 0, timer: null, guardando: false, error: false, falla: {} };
+S.quin = {};
+const quinCargando = {};
+const QN_DIV = { bsf: { corto: 'BSF', nombre: 'Bodegas San Francisco' }, kovacs: { corto: 'Kovacs', nombre: 'Kovacs' } };
+
+async function cargarQuin(mes) {
+  if (!sb || !S.session || quinCargando[mes]) return;
+  quinCargando[mes] = true;
+  const ver = QS.ver;
+  try {
+    const { data, error } = await sb.from('quincenas').select('*').eq('mes', mes).order('id').range(0, 1999);
+    if (error) throw error;
+    // Si se escribió o guardó algo mientras cargaba, manda lo que está en pantalla
+    const ocupado = QS.ver !== ver || QS.guardando || QS.pend.size > 0;
+    if (!S.quin[mes] || !ocupado) S.quin[mes] = Object.fromEntries((data || []).map(fromRow).map(r => [r.trabajadorId, r]));
+    QS.falla[mes] = false;
+  } catch (err) { console.error(err); if (!S.quin[mes]) QS.falla[mes] = true; }
+  quinCargando[mes] = false;
+  if (S.view === 'quincenas') refreshQuin();
+}
+const quinDe = mes => { if (!S.quin[mes]) { if (!QS.falla[mes]) cargarQuin(mes); return null; } return S.quin[mes]; };
+
+// Personas y montos de una división en un mes, por área o sucursal.
+// Aparece quien trabajaba el día 15, más cualquiera que ya tenga quincena anotada ese mes.
+function quinDatos(div, mes) {
+  const Q = S.quin[mes] || {}, pasado = mes < mesKey(hoyISO()), gente = [];
+  const item = (t, r, d, g, l) => { if (d === div) gente.push({ t, g: g || '', lugar: l || '', monto: r ? Number(r.monto) || 0 : null }); };
+  S.trab.forEach(t => {
+    const r = Q[t.id];
+    if (!r && !activoEn(t, mes + '-15')) return;
+    if (r && pasado) item(t, r, r.division, r.grupo, r.lugar); else item(t, r, t.division, t.grupo, t.lugar);
+  });
+  Object.values(Q).forEach(r => { if (!trabPorId(r.trabajadorId)) item({ id: r.trabajadorId, nombre: r.trabajadorNombre || 'Persona eliminada' }, r, r.division, r.grupo, r.lugar); });
+  const orden = ordenGrupos(div), pos = g => { const i = orden.indexOf(g); return i < 0 ? 99 : i; };
+  const suma = xs => xs.reduce((a, x) => a + (x.monto || 0), 0);
+  const grupos = [...new Set(gente.map(x => x.g))].sort((a, b) => pos(a) - pos(b) || a.localeCompare(b)).map(g => {
+    const xs = gente.filter(x => x.g === g);
+    const lugares = [...new Set(xs.map(x => x.lugar))].sort((a, b) => (a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b));
+    const subs = lugares.map(l => ({ lugar: lugares.length === 1 && !l ? '' : (l || 'Resto de ' + g), gente: ordenArea(g, xs.filter(x => x.lugar === l), x => x.t) }));
+    return { g, titulo: div === 'kovacs' ? sucCorta(g) || 'Sin sucursal' : g || 'Sin área', subs, n: xs.length, total: suma(xs) };
+  });
+  return { grupos, n: gente.length, total: suma(gente), faltan: gente.filter(x => x.monto == null), raros: gente.filter(x => x.monto > 0 && x.monto < 1000) };
+}
+
+function vQuincenasShell() {
+  return `
+  <div class="page-head">
+    <div><h1>Quincenas</h1><p class="sub">Lo que se le paga a cada trabajador en la quincena del mes.</p></div>
+    <div class="actions"><button type="button" class="btn primary" data-act="qn-excel">${ic('dl')}Descargar Excel</button></div>
+  </div>
+  <div id="qnData"></div>`;
+}
+function refreshQuin(forzar) {
+  const box = $('#qnData'); if (!box) return;
+  const foco = document.activeElement;
+  // Mientras se está escribiendo un monto no se redibuja la lista, solo los totales
+  if (!forzar && foco && foco.dataset && foco.dataset.qn !== undefined && box.contains(foco)) { pintarQuin(); return; }
+  box.innerHTML = quinHTML();
+}
+const qnTitulo = (g, div) => norm(g) === norm(APOYO_KOV) ? ' apoyo' : div === 'bsf' && norm(g) === 'jardineros' ? ' jardin' : '';
+function quinHTML() {
+  const mes = QS.mes, hasta = mesMas(mesKey(hoyISO()), 1);
+  const nav = `<div class="as-nav">
+    <button type="button" class="btn as-flecha" data-act="qn-mes" data-v="-1" aria-label="Mes anterior">${ic('back')}</button>
+    <label class="as-fecha"><span class="sr">Mes</span><input class="inp" type="month" id="qnMes" value="${esc(mes)}" max="${hasta}"></label>
+    <button type="button" class="btn as-flecha" data-act="qn-mes" data-v="1" aria-label="Mes siguiente"${mes >= hasta ? ' disabled' : ''}>${ic('chev')}</button>
+    <span class="as-dia">${esc(capi(mesNombre(mes)))}</span>
+  </div>`;
+  if (!quinDe(mes)) return nav + (QS.falla[mes]
+    ? `<div class="empty"><b>No se pudieron cargar las quincenas</b><span>Revisa tu conexión.</span><button type="button" class="btn" data-act="qn-recargar">Intentar de nuevo</button></div>`
+    : '<p class="loading">Cargando quincenas…</p>');
+  const div = QS.div, D = quinDatos(div, mes);
+  const tab = v => `<button type="button" class="${v}" data-act="qn-div" data-v="${v}" aria-pressed="${div === v}">${esc(QN_DIV[v].corto)}</button>`;
+  const fila = (x, i) => {
+    const t = x.t, sub = [t.fechaIngreso ? 'Ingreso ' + fCorta(t.fechaIngreso) : '', t.rut ? rutFormato(t.rut) : '', t.activo === false ? 'De baja' : ''].filter(Boolean).join(' · ') || t.cargo || '';
+    return `<label class="qn-row"><span class="qn-i">${i}</span><span class="as-who"><b>${esc(t.nombre)}</b><span>${esc(sub)}</span></span><span class="qn-in"><span aria-hidden="true">$</span><input class="inp${x.monto > 0 && x.monto < 1000 ? ' raro' : ''}" type="text" inputmode="numeric" autocomplete="off" data-qn="${esc(t.id)}" value="${x.monto == null ? '' : miles(x.monto)}" placeholder="Sin anotar" aria-label="Quincena de ${esc(t.nombre)}"></span></label>`;
+  };
+  return nav + `
+  <div class="seg" role="group" aria-label="División">${tab('bsf')}${tab('kovacs')}</div>
+  <div class="kpis" id="qnKpis">${quinKpis()}</div>
+  <div class="as-estado" id="qnEstado">${quinEstado(D)}</div>
+  ${D.n ? `<div class="qn-grupos">${D.grupos.map((g, gi) => {
+    let i = 0;
+    return `<section class="group"><h2 class="group-h ${div}${qnTitulo(g.g, div)}"><span class="g-txt"><span class="g-div">${esc(QN_DIV[div].nombre)} · ${g.n} ${g.n === 1 ? 'persona' : 'personas'}${esPorIngreso(g.g) ? ' · por fecha de ingreso' : ''}</span><span class="g-name">${esc(g.titulo)}</span></span><span class="g-n qn-tot" data-qn-tot="${gi}">${clp(g.total)}</span></h2>
+      ${g.subs.map(su => (su.lugar ? `<h3 class="sub-h ${div}${qnTitulo(g.g, div)}">${ic('pin')}<span>${esc(su.lugar)}</span><span class="sub-n">${su.gente.length}</span></h3>` : '') + su.gente.map(x => fila(x, ++i)).join('')).join('')}</section>`;
+  }).join('')}</div>` : `<div class="empty"><b>No hay personas de ${esc(QN_DIV[div].nombre)} en este mes</b></div>`}`;
+}
+function quinKpis() {
+  const B = quinDatos('bsf', QS.mes), K = quinDatos('kovacs', QS.mes);
+  const k = (n, d) => `<div class="kpi"><span>${n}</span><b>${clp(d.total)}</b><span>${d.n - d.faltan.length} de ${d.n} anotadas</span></div>`;
+  return k('Total BSF', B) + k('Total Kovacs', K) + `<div class="kpi"><span>Total general</span><b>${clp(B.total + K.total)}</b><span>${esc(capi(mesNombre(QS.mes)))}</span></div>`;
+}
+// Montos del mes anterior que se pueden traer a quienes todavía no tienen
+function quinCopiables(D) {
+  const ant = quinDe(mesMas(QS.mes, -1)); if (!ant) return [];
+  return D.faltan.filter(x => ant[x.t.id]);
+}
+function quinEstado(D) {
+  const pill = QS.error ? '<span class="pill bad">No se pudo guardar</span><button type="button" class="btn sm" data-act="qn-reintentar">Intentar de nuevo</button>'
+    : QS.pend.size || QS.guardando ? '<span class="pill warn">Guardando…</span>'
+    : `<span class="pill ok">${ic('check')}Todo guardado</span>`;
+  const nF = D.faltan.length, nR = D.raros.length, cop = quinCopiables(D);
+  const txt = nR ? `Revisa: hay ${nR} ${nR === 1 ? 'monto menor' : 'montos menores'} a $1.000.`
+    : nF && nF === D.n ? 'Escribe el monto y pasa al siguiente con Enter. Se guarda solo.'
+    : nF ? `${nF === 1 ? 'Falta 1 persona' : `Faltan ${nF} personas`} por anotar en ${QN_DIV[QS.div].corto}.`
+    : `${QN_DIV[QS.div].corto} completo.`;
+  return `${pill}<span class="muted">${esc(txt)}</span>${cop.length ? `<button type="button" class="btn sm" data-act="qn-copiar">Copiar ${cop.length} ${cop.length === 1 ? 'monto' : 'montos'} de ${esc(mesNombre(mesMas(QS.mes, -1)).split(' ')[0])}</button>` : ''}`;
+}
+function pintarQuin() {
+  if (S.view !== 'quincenas' || !$('#qnKpis') || !S.quin[QS.mes]) return;
+  const D = quinDatos(QS.div, QS.mes);
+  $('#qnKpis').innerHTML = quinKpis(); $('#qnEstado').innerHTML = quinEstado(D);
+  D.grupos.forEach((g, i) => { const el = $(`[data-qn-tot="${i}"]`); if (el) el.textContent = clp(g.total); });
+}
+
+function quinPoner(tid, monto) {
+  const mes = QS.mes, Q = S.quin[mes]; if (!Q) return;
+  const t = trabPorId(tid), ant = Q[tid];
+  if (monto == null) delete Q[tid];
+  else {
+    const foto = t && !(ant && mes < mesKey(hoyISO())) ? { trabajadorNombre: t.nombre, division: t.division || '', grupo: t.grupo || '', lugar: t.lugar || '' } : {};
+    Q[tid] = Object.assign({}, ant, { id: `qn-${mes}-${tid}`, mes, trabajadorId: tid, monto }, foto);
+  }
+  QS.pend.add(mes + '|' + tid); QS.ver++; QS.error = false;
+  clearTimeout(QS.timer); QS.timer = setTimeout(guardarQuin, 900);
+}
+// Da formato 150.000 mientras se escribe, sin mover el cursor
+function quinEscribir(el) {
+  const antes = el.value.slice(0, el.selectionStart).replace(/\D/g, '').length;
+  const d = el.value.replace(/,\d{1,2}$/, '').replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, 8);
+  el.value = d ? miles(+d) : '';
+  let p = 0, n = 0; while (p < el.value.length && n < antes) { if (/\d/.test(el.value[p])) n++; p++; }
+  try { el.setSelectionRange(p, p); } catch (_) { /* sin cursor */ }
+  el.classList.toggle('raro', d !== '' && +d > 0 && +d < 1000);
+  quinPoner(el.dataset.qn, d === '' ? null : +d); pintarQuin();
+}
+async function guardarQuin() {
+  clearTimeout(QS.timer);
+  if (QS.guardando || !QS.pend.size) return;
+  const lote = [...QS.pend], ahora = new Date().toISOString(), rows = [], borrar = [];
+  QS.pend.clear(); QS.guardando = true; QS.error = false;
+  lote.forEach(k => {
+    const [mes, tid] = k.split('|'), r = (S.quin[mes] || {})[tid];
+    if (r) rows.push(toRow({ id: r.id, mes, trabajadorId: tid, trabajadorNombre: r.trabajadorNombre || '', monto: r.monto, division: r.division || '', grupo: r.grupo || '', lugar: r.lugar || '', actualizado: ahora }));
+    else borrar.push(`qn-${mes}-${tid}`);
+  });
+  pintarQuin();
+  try {
+    if (rows.length) { const { error } = await sb.from('quincenas').upsert(rows); if (error) throw error; }
+    if (borrar.length) { const { error } = await sb.from('quincenas').delete().in('id', borrar); if (error) throw error; }
+  } catch (err) { lote.forEach(k => QS.pend.add(k)); QS.error = true; toast(dbErr(err)); }
+  QS.guardando = false; QS.ver++;
+  if (QS.pend.size && !QS.error) QS.timer = setTimeout(guardarQuin, 300);
+  pintarQuin();
+}
+window.addEventListener('beforeunload', ev => { if (QS.pend.size || QS.guardando) { guardarQuin(); ev.preventDefault(); ev.returnValue = ''; } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) guardarQuin(); });
+function quinMes(mes) {
+  if (!/^\d{4}-\d{2}$/.test(mes) || mes > mesMas(mesKey(hoyISO()), 1)) return;
+  guardarQuin(); QS.mes = mes; QS.falla[mes] = false; refreshQuin(true);
+}
+
+/* ---- Excel de quincenas: una hoja BSF y otra Kovacs ---- */
+function quinHoja(div, mes, primera) {
+  const D = quinDatos(div, mes), H = xlsxFilas(), N = 6;
+  // Banda de color a todo el ancho; si lleva monto (m), el texto ocupa hasta la columna E
+  const unir = [];
+  const banda = (alto, txt, st, stM, m) => {
+    const r = H.fila(Array.from({ length: N }, (_, i) => i === N - 1 && m !== undefined ? [i, m, stM] : [i, i === 0 ? txt : '', st]), alto);
+    unir.push(`A${r}:${m === undefined ? 'F' : 'E'}${r}`); return r;
+  };
+  H.fila([[0, `QUINCENAS ${QN_DIV[div].nombre.toUpperCase()} ${mesNombre(mes).toUpperCase()}`, XS.titulo]], 22);
+  H.fila([[0, `${EMPRESA.nombre} · RUT ${EMPRESA.rut} · Generado el ${fCorta(hoyISO())}`, XS.sub]]);
+  H.fila(['N°', 'NOMBRE', 'RUT', 'CARGO', 'FECHA INGRESO', 'QUINCENA'].map((x, i) => [i, x, XS.head]), 28);
+  const subt = [];
+  D.grupos.forEach((g, gi) => {
+    if (gi) H.fila([[0, '', 0]], 9);
+    const st = norm(g.g) === norm(APOYO_KOV) ? XS.apoyo : div === 'kovacs' ? XS.sucKov : norm(g.g) === 'jardineros' ? XS.sucJar : XS.areaBsf;
+    const ini = banda(18, `${g.titulo.toUpperCase()}  (${g.n})`, st) + 1;
+    let i = 0, fin = ini;
+    g.subs.forEach(su => {
+      if (su.lugar) fin = banda(16, su.lugar.toUpperCase(), XS.lugar);
+      su.gente.forEach(x => { const t = x.t; fin = H.fila([[0, ++i, XS.centro], [1, t.nombre, XS.nombre], [2, rutFormato(t.rut), XS.centro], [3, (t.cargo || '').toUpperCase(), XS.centro], [4, t.fechaIngreso ? fCorta(t.fechaIngreso) : '', XS.centro], [5, x.monto, XS.monto]], 17); });
+    });
+    subt.push('F' + banda(18, 'SUBTOTAL ' + g.titulo.toUpperCase(), XS.subT, XS.subM, { f: `SUM(F${ini}:F${fin})`, v: g.total }));
+  });
+  H.fila([[0, '', 0]], 9);
+  banda(22, `TOTAL ${QN_DIV[div].nombre.toUpperCase()}`, XS.totT, XS.totM, subt.length ? { f: subt.join('+'), v: D.total } : 0);
+  const anchos = [5, 40, 15, 22, 13, 16];
+  return {
+    nombre: QN_DIV[div].corto, titulos: '$3:$3',
+    xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+<sheetViews><sheetView${primera ? ' tabSelected="1"' : ''} workbookViewId="0" showGridLines="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="15"/><cols>${anchos.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${H.xml()}</sheetData><mergeCells count="${unir.length}">${unir.map(x => `<mergeCell ref="${x}"/>`).join('')}</mergeCells>
+<pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>
+<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>
+</worksheet>`
+  };
+}
+const quinXlsx = mes => xlsxLibro([quinHoja('bsf', mes, true), quinHoja('kovacs', mes, false)]);
+function descargarQuincenas() {
+  const mes = QS.mes;
+  if (!S.quin[mes]) { toast('Espera a que carguen las quincenas.'); return; }
+  try {
+    bajarXlsx(quinXlsx(mes), `quincenas-${mes}.xlsx`);
+    const f = quinDatos('bsf', mes).faltan.length + quinDatos('kovacs', mes).faltan.length;
+    toast(f ? `Excel descargado. Ojo: ${f === 1 ? 'falta 1 persona' : `faltan ${f} personas`} por anotar.` : 'Excel descargado');
+  } catch (e) { console.error(e); toast('No se pudo descargar el Excel.'); }
 }
 
 /* ================= Comprobante PDF: Registro de Entrega de EPP ================= */
@@ -3112,6 +3386,7 @@ async function cargarTodo() {
     S.stockMov = sm.map(fromRow);
     S.loaded = { t: true, e: true, g: true, c: true };
     Object.keys(S.asis).forEach(m => cargarAsis(m));
+    Object.keys(S.quin).forEach(m => cargarQuin(m));
     setConn('ok'); onData();
   } catch (err) {
     console.error(err);
@@ -3126,7 +3401,7 @@ function escucharCambios() {
   canal = sb.channel('cambios-full-cleaner').on('postgres_changes', { event: '*', schema: 'public' }, () => reloadSoon(500)).subscribe();
 }
 function mostrarLogin() {
-  S.session = null; S.db = null; S.loaded = { t: false, e: false, g: false, c: false }; S.trab = []; S.entregas = []; S.gastos = []; S.equipos = []; S.stockProd = []; S.stockMov = []; S.asis = {}; AS.draft = null; S.ultimo = {};
+  S.session = null; S.db = null; S.loaded = { t: false, e: false, g: false, c: false }; S.trab = []; S.entregas = []; S.gastos = []; S.equipos = []; S.stockProd = []; S.stockMov = []; S.asis = {}; AS.draft = null; S.quin = {}; clearTimeout(QS.timer); QS.pend.clear(); QS.error = false; S.ultimo = {};
   if (canal) { sb.removeChannel(canal); canal = null; }
   if (S.sheet) closeSheet();
   $('#appShell').hidden = true; $('#login').hidden = false;

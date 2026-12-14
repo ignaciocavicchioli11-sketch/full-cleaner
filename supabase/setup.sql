@@ -250,3 +250,35 @@ alter table public.asistencia add column if not exists reemplaza_id text;
 -- 2026-12-10: Equipos también para Full Lavado (carwash, mismos dueños): division 'fulllavado' y tipo Pulidora
 alter table public.equipos drop constraint if exists equipos_tipo_check;
 alter table public.equipos add constraint equipos_tipo_check check (tipo in ('Hidrolavadora', 'Aspiradora', 'Pulidora'));
+
+-- ================= Quincenas =================
+-- Una fila por persona y mes. id = 'qn-' || mes || '-' || trabajador_id. monto en pesos (sin decimales).
+-- division/grupo/lugar/trabajador_nombre quedan como estaban al anotarla.
+create table if not exists public.quincenas (
+  id                text primary key,
+  mes               text not null check (mes ~ '^[0-9]{4}-(0[1-9]|1[0-2])$'),
+  trabajador_id     text not null,
+  trabajador_nombre text,
+  monto             integer not null check (monto >= 0),
+  division          text,
+  grupo             text,
+  lugar             text,
+  creado            timestamptz not null default now(),
+  actualizado       timestamptz,
+  creado_por_email  text default (auth.jwt() ->> 'email')
+);
+create unique index if not exists quincenas_mes_persona on public.quincenas (mes, trabajador_id);
+alter table public.quincenas enable row level security;
+drop policy if exists "usuarios_leen" on public.quincenas;
+drop policy if exists "usuarios_crean" on public.quincenas;
+drop policy if exists "usuarios_editan" on public.quincenas;
+drop policy if exists "usuarios_borran" on public.quincenas;
+create policy "usuarios_leen" on public.quincenas for select to authenticated using (true);
+create policy "usuarios_crean" on public.quincenas for insert to authenticated with check (true);
+create policy "usuarios_editan" on public.quincenas for update to authenticated using (true) with check (true);
+create policy "usuarios_borran" on public.quincenas for delete to authenticated using (true);
+revoke all on public.quincenas from anon;
+grant select, insert, update, delete on public.quincenas to authenticated;
+do $$ begin
+  begin alter publication supabase_realtime add table public.quincenas; exception when duplicate_object then null; end;
+end $$;
