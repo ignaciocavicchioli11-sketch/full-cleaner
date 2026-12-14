@@ -338,6 +338,9 @@ svg.i { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentCo
 .btn-new:hover { background: var(--side-active); }
 .side-nav { display: flex; flex-direction: column; gap: 2px; }
 .side-nav a { display: flex; align-items: center; gap: 12px; min-height: 44px; padding: 0 12px; border-radius: 10px; color: var(--side-muted); text-decoration: none; font-weight: 500; font-size: 14px; }
+.side-sub { display: flex; flex-direction: column; gap: 2px; margin: 0 0 4px 21px; padding-left: 10px; border-left: 1px solid color-mix(in srgb, var(--side-muted) 35%, transparent); }
+.side-sub:empty { display: none; }
+.side-sub a { min-height: 36px; font-size: 13.5px; }
 .side-nav a:hover { color: var(--side-ink); background: var(--side-active); }
 .side-nav a[aria-current="page"] { background: var(--side-active); color: var(--side-ink); font-weight: 600; box-shadow: inset 3px 0 0 var(--accent); }
 .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 10px; }
@@ -487,8 +490,6 @@ svg.i { width: 20px; height: 20px; flex-shrink: 0; fill: none; stroke: currentCo
 .seg button[aria-pressed="true"].clientes { border-color: var(--cli); background: var(--cli-soft); color: var(--cli-ink); }
 .cli-vacio { margin: 0; padding: 16px; color: var(--muted); font-size: 14px; }
 .cli-pie { padding: 10px 16px; border-top: 1px solid var(--line); }
-#cliList { display: flex; flex-direction: column; gap: 18px; }
-.kv a { color: inherit; }
 :root { --jar: #4ADE80; --jar-soft: #BBF7D0; --jar-ink: #14532D; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --jar: #16A34A; --jar-soft: #123D22; --jar-ink: #BBF7D0; } }
 :root[data-theme="dark"] { --jar: #16A34A; --jar-soft: #123D22; --jar-ink: #BBF7D0; }
@@ -662,7 +663,7 @@ canvas.pad { display: block; width: 100%; aspect-ratio: 700 / 420; background: v
     <nav class="side-nav" aria-label="Secciones">
       <a href="#inicio" data-nav="inicio"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>Panel</a>
       <a href="#personal" data-nav="personal"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6"/><path d="M16 4a4 4 0 0 1 0 8"/><path d="M18 15c2.5.6 4 2.5 4 6"/></svg>Personal</a>
-      <a href="#clientes" data-nav="clientes"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 21V5l8-2v18M12 8l8 2v11M2 21h20"/><path d="M7.5 8.5h1M7.5 12.5h1M7.5 16.5h1M15.5 13.5h1M15.5 17h1"/></svg>Nuevos clientes</a>
+      <div class="side-sub" id="sideSub"></div>
       <a href="#entregas" data-nav="entregas"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3 3 6l2 5 3-1v11h8V10l3 1 2-5-5-3a4 4 0 0 1-8 0z"/></svg>Entregas de ropa y EPP</a>
       <a href="#equipos" data-nav="equipos"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3s6 6.5 6 11a6 6 0 0 1-12 0c0-4.5 6-11 6-11z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/></svg>Equipos</a>
       <a href="#stock" data-nav="stock"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7l9-4 9 4v10l-9 4-9-4z"/><path d="M3 7l9 4 9-4M12 11v10"/></svg>Stock de bodega</a>
@@ -802,7 +803,7 @@ const DEFAULT_CONFIG = {
 const DIV = {
   bsf: { nombre: 'Bodegas San Francisco', corto: 'Bodegas SF', color: 'var(--bsf)' },
   kovacs: { nombre: 'Kovacs', corto: 'Kovacs', color: 'var(--kov)' },
-  clientes: { nombre: 'Nuevos clientes', corto: 'Nuevos clientes', color: 'var(--cli)' },
+  clientes: { get nombre() { const f = familias(); return f.length === 1 ? f[0] : 'Otros clientes'; }, get corto() { return this.nombre; }, color: 'var(--cli)' },
   general: { nombre: 'General (toda la empresa)', corto: 'General', color: 'var(--gen)' }
 };
 // Divisiones que tienen personal, en el orden en que se muestran
@@ -824,7 +825,7 @@ const cfg = () => S.config || DEFAULT_CONFIG;
 const prendas = () => (cfg().prendas || []).filter(p => p && p.nombre);
 // Prendas que corresponden a una división ('' en la prenda = ambas divisiones).
 const prendasDe = div => div ? prendas().filter(p => !p.div || p.div === div) : prendas();
-const divPrendaSel = v => `<select class="inp" data-k="div"><option value=""${!v ? ' selected' : ''}>Todas las divisiones</option><option value="bsf"${v === 'bsf' ? ' selected' : ''}>Solo Bodegas SF</option><option value="kovacs"${v === 'kovacs' ? ' selected' : ''}>Solo Kovacs</option><option value="clientes"${v === 'clientes' ? ' selected' : ''}>Solo Nuevos clientes</option></select>`;
+const divPrendaSel = v => `<select class="inp" data-k="div"><option value=""${!v ? ' selected' : ''}>Todas las divisiones</option><option value="bsf"${v === 'bsf' ? ' selected' : ''}>Solo Bodegas SF</option><option value="kovacs"${v === 'kovacs' ? ' selected' : ''}>Solo Kovacs</option><option value="clientes"${v === 'clientes' ? ' selected' : ''}>Solo ${esc(DIV.clientes.corto)}</option></select>`;
 const activos = () => S.trab.filter(t => t.activo !== false);
 const trabPorId = id => S.trab.find(t => t.id === id);
 
@@ -862,6 +863,14 @@ function ordenGrupos(div) {
   return base.concat(extra);
 }
 
+// Clientes aparte de Bodegas San Francisco y Kovacs: la lista está en config.clientesNuevos; su personal tiene
+// division 'clientes' y el nombre del cliente en grupo. Los "Open …" van juntos; cualquier otro va con su propio nombre.
+const familiaDe = g => /^open\b/.test(norm(g)) ? 'Open' : (g || 'Sin cliente');
+const familias = () => [...new Set(ordenGrupos('clientes').concat(S.trab.some(t => t.division === 'clientes' && !t.grupo && t.activo !== false) ? [''] : []).map(familiaDe))];
+const clientesDe = fam => ordenGrupos('clientes').filter(c => familiaDe(c) === fam);
+// Filtro de Personal: 'todos', 'bsf', 'kovacs' o 'c:<cliente>'
+const enFiltro = (t, v) => v === 'todos' || (v.startsWith('c:') ? t.division === 'clientes' && familiaDe(t.grupo) === v.slice(2) : t.division === v);
+
 /* ================= Toast ================= */
 let toastTimer;
 function toast(msg) {
@@ -892,7 +901,7 @@ async function guardar(fn, okMsg) {
 // Gastos está oculto por ahora (pedido del usuario, dic 2026). Cambiar a true para mostrarlo de nuevo.
 const MOSTRAR_GASTOS = false;
 document.body.classList.toggle('sin-gastos', !MOSTRAR_GASTOS);
-const VIEWS = ['inicio', 'personal', 'clientes', 'entregas', 'equipos', 'stock', 'asistencia', 'quincenas', 'gastos', 'ajustes'];
+const VIEWS = ['inicio', 'personal', 'entregas', 'equipos', 'stock', 'asistencia', 'quincenas', 'gastos', 'ajustes'];
 function route() {
   const h = (location.hash || '').replace('#', '');
   setView(VIEWS.includes(h) ? h : 'inicio');
@@ -911,15 +920,24 @@ function go(v) {
   setView(v);
   try { if (location.hash !== '#' + v) { S.skipHash = true; location.hash = v; } } catch (_) { S.skipHash = false; }
 }
+// Menú izquierdo: los clientes van debajo de Personal
+function pintarMenu() {
+  const sub = $('#sideSub'), per = $('.side-nav [data-nav="personal"]'); if (!sub || !per) return;
+  const ops = [['bsf', 'BSF'], ['kovacs', 'Kovacs'], ...familias().map(f => ['c:' + f, f])], clave = ops.join('|');
+  if (sub.dataset.k !== clave) { sub.dataset.k = clave; sub.innerHTML = ops.map(([v, l]) => `<a href="#personal" data-pmenu="${esc(v)}">${esc(l)}</a>`).join(''); }
+  const sel = S.view === 'personal' ? S.f.personal.div : '', marca = (a, si) => { if (si) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); };
+  $$('[data-pmenu]', sub).forEach(a => marca(a, a.dataset.pmenu === sel));
+  marca(per, S.view === 'personal' && !ops.some(o => o[0] === sel));
+}
 function renderView(full) {
   const m = $('#main');
   if (!allLoaded()) {
     if (S.conn === 'sin') { m.innerHTML = noDbHTML(); return; }
     m.innerHTML = '<p class="loading">Cargando datos…</p>'; return;
   }
+  pintarMenu();
   if (S.view === 'inicio') { if (full || !$('#dashData')) m.innerHTML = vInicioShell(); $('#dashData').innerHTML = vInicioData(); renderQRes(); }
   else if (S.view === 'personal') { if (full || !$('#pList')) m.innerHTML = vPersonalShell(); refreshPersonal(); }
-  else if (S.view === 'clientes') m.innerHTML = vClientes();
   else if (S.view === 'entregas') { if (full || !$('#eList')) m.innerHTML = vEntregasShell(); refreshEntregas(); }
   else if (S.view === 'gastos') { if (full || !$('#gData')) m.innerHTML = vGastosShell(); refreshGastos(); }
   else if (S.view === 'equipos') m.innerHTML = vEquipos();
@@ -1050,7 +1068,7 @@ function cardPersonal(act, nB, nK, nC) {
   const bajas = S.trab.filter(t => t.activo === false && t.division === 'bsf').length; // solo Bodegas San Francisco
   const grupos = ordenGrupos('bsf').map(g => [g, act.filter(t => t.division === 'bsf' && t.grupo === g).length]).filter(x => x[1]);
   const pct = n => (act.length ? n / act.length * 100 : 0) + '%';
-  const clis = ordenGrupos('clientes').map(c => [c, act.filter(t => t.division === 'clientes' && t.grupo === c).length]);
+  const enCli = c => act.filter(t => t.division === 'clientes' && t.grupo === c).length;
   return `<section class="card c-4">
     <div class="card-head"><div><h2 class="card-title">Personal activo</h2><div class="big-num">${act.length} <small>trabajadores</small></div></div><a class="btn ghost" href="#personal">Ver</a></div>
     ${act.length ? `<div class="stack" aria-hidden="true"><span style="width:${pct(nB)};background:var(--bsf)"></span><span style="width:${pct(nK)};background:var(--kov)"></span><span style="width:${pct(nC)};background:var(--cli)"></span></div>` : ''}
@@ -1058,8 +1076,7 @@ function cardPersonal(act, nB, nK, nC) {
       <div><span><i class="sw" style="background:var(--bsf)"></i>Bodegas San Francisco</span><b>${nB}</b></div>
       ${grupos.map(([g, n]) => `<div><span style="padding-left:18px">${esc(g)}</span><b>${n}</b></div>`).join('')}
       <div><span><i class="sw" style="background:var(--kov)"></i>Kovacs</span><b>${nK}</b></div>
-      <div><span><i class="sw" style="background:var(--cli)"></i><a href="#clientes" data-nav="clientes">Nuevos clientes</a></span><b>${nC}</b></div>
-      ${clis.map(([c, n]) => `<div><span style="padding-left:18px">${esc(c)}</span><b>${n}</b></div>`).join('')}
+      ${familias().map(f => { const cs = clientesDe(f); return `<div><span><i class="sw" style="background:var(--cli)"></i>${esc(f)}</span><b>${act.filter(t => enFiltro(t, 'c:' + f)).length}</b></div>` + (cs.length > 1 ? cs.map(c => `<div><span style="padding-left:18px">${esc(c)}</span><b>${enCli(c)}</b></div>`).join('') : ''); }).join('')}
       <div><span>Ingresos últimos 30 días</span><b>${nuevos}</b></div>
       <div><span>Dados de baja</span><b>${bajas}</b></div>
     </div>
@@ -1104,18 +1121,19 @@ function cardRevisar(act) {
 /* ================= Vista: Personal ================= */
 function vPersonalShell() {
   const f = S.f.personal;
-  const chip = (v, l) => `<button type="button" class="chip" data-pdiv="${v}" aria-pressed="${f.div === v}">${l}</button>`;
+  const chip = (v, l) => `<button type="button" class="chip" data-pdiv="${esc(v)}" aria-pressed="${f.div === v}">${esc(l)}</button>`;
   return `
   <div class="page-head">
-    <div><h1>Personal</h1><p class="sub" id="pSub"></p></div>
+    <div><h1 id="pTit">Personal</h1><p class="sub" id="pSub"></p></div>
     <div class="actions">
+      <button type="button" class="btn" data-act="nuevo-cliente">${ic('plus')}Agregar cliente</button>
       <button type="button" class="btn" data-act="csv-personal">${ic('dl')}Descargar Excel</button>
       <button type="button" class="btn primary" data-act="nuevo-trabajador">${ic('plus')}Agregar trabajador</button>
     </div>
   </div>
   <div class="filters">
     <label class="search">${ic('search')}<span class="sr">Buscar trabajador</span><input id="pQ" type="search" placeholder="Buscar por nombre, RUT o cargo" value="${esc(f.q)}" autocomplete="off"></label>
-    <div class="chips" role="group" aria-label="Filtrar por división">${chip('todos', 'Todos')}${chip('bsf', 'Bodegas SF')}${chip('kovacs', 'Kovacs')}${chip('clientes', 'Nuevos clientes')}${chip('baja', 'De baja')}</div>
+    <div class="chips" role="group" aria-label="Filtrar por división">${chip('todos', 'Todos')}${chip('bsf', 'Bodegas SF')}${chip('kovacs', 'Kovacs')}${familias().map(x => chip('c:' + x, x)).join('')}${chip('baja', 'De baja')}</div>
     <label><span class="sr">Área o sucursal</span><select class="select" id="pGrupo"></select></label>
   </div>
   <div id="pList"></div>`;
@@ -1124,7 +1142,7 @@ function filtraTrab(f) {
   const q = norm(f.q), qr = rutLimpio(f.q);
   return S.trab.filter(t => {
     if (f.div === 'baja') { if (t.activo !== false || t.division !== 'bsf') return false; } // De baja: solo Bodegas San Francisco
-    else { if (t.activo === false) return false; if (f.div !== 'todos' && t.division !== f.div) return false; }
+    else { if (t.activo === false) return false; if (!enFiltro(t, f.div)) return false; }
     if (f.grupo && t.grupo !== f.grupo) return false;
     if (q) { const hay = norm(t.nombre).includes(q) || norm(t.cargo).includes(q) || norm(t.grupo).includes(q) || norm(t.lugar).includes(q) || (qr.length >= 3 && rutLimpio(t.rut).includes(qr)); if (!hay) return false; }
     return true;
@@ -1148,22 +1166,28 @@ function listaConLugares(ts, g) {
   }).join('');
 }
 function refreshPersonal() {
-  const f = S.f.personal;
+  const f = S.f.personal, fam = f.div.startsWith('c:') ? f.div.slice(2) : '';
+  if (fam && !familias().includes(fam)) { f.div = 'todos'; f.grupo = ''; renderView(true); return; }
+  const tit = $('#pTit'), solo = fam || (f.div === 'bsf' ? 'BSF' : f.div === 'kovacs' ? 'Kovacs' : '');
+  if (tit) tit.textContent = 'Personal' + (solo ? ' · ' + solo : '');
   const act = activos();
-  const sub = $('#pSub'); if (sub) sub.textContent = `${act.length} activos · ${act.filter(t => t.division === 'bsf').length} en Bodegas San Francisco · ${act.filter(t => t.division === 'kovacs').length} en Kovacs · ${act.filter(t => t.division === 'clientes').length} en Nuevos clientes · ${S.trab.filter(t => t.activo === false && t.division === 'bsf').length} de baja`;
+  const sub = $('#pSub'), cuantos = v => act.filter(t => enFiltro(t, v)).length;
+  if (sub) sub.textContent = solo ? `${cuantos(f.div)} ${cuantos(f.div) === 1 ? 'trabajador activo' : 'trabajadores activos'}` : `${act.length} activos · ${cuantos('bsf')} en Bodegas San Francisco · ${cuantos('kovacs')} en Kovacs · ${familias().map(x => `${cuantos('c:' + x)} en ${x} · `).join('')}${S.trab.filter(t => t.activo === false && t.division === 'bsf').length} de baja`;
   const sel = $('#pGrupo');
   if (sel && document.activeElement !== sel) {
     const opts = [];
-    (f.div === 'todos' ? DIVS : [f.div === 'baja' ? 'bsf' : f.div]).forEach(dv => opts.push([DIV[dv].nombre, ordenGrupos(dv)]));
+    if (fam) opts.push([fam, clientesDe(fam)]);
+    else (f.div === 'todos' ? DIVS : [f.div === 'baja' ? 'bsf' : f.div]).forEach(dv => opts.push([DIV[dv].nombre, ordenGrupos(dv)]));
     sel.innerHTML = `<option value="">Todas las áreas y sucursales</option>` + opts.map(([l, gs]) => `<optgroup label="${esc(l)}">${gs.map(g => `<option value="${esc(g)}"${g === f.grupo ? ' selected' : ''}>${esc(g)}</option>`).join('')}</optgroup>`).join('');
     if (f.grupo && !opts.some(o => o[1].includes(f.grupo))) { f.grupo = ''; sel.value = ''; }
   }
   const lista = filtraTrab(f);
   const box = $('#pList'); if (!box) return;
   if (!S.trab.length) { box.innerHTML = `<div class="empty"><b>Todavía no hay trabajadores</b><span>Agrega el primero con el botón “Agregar trabajador”, o mándale la lista a Claude por el chat.</span></div>`; return; }
-  if (!lista.length) { box.innerHTML = `<div class="empty"><b>No hay resultados</b><span>Prueba con otro nombre o quita los filtros.</span></div>`; return; }
+  const vacios = fam && !f.q && !f.grupo ? clientesDe(fam).filter(c => !lista.some(t => t.grupo === c)) : []; // clientes todavía sin gente
+  if (!lista.length && !vacios.length) { box.innerHTML = `<div class="empty"><b>No hay resultados</b><span>Prueba con otro nombre o quita los filtros.</span></div>`; return; }
   const grupos = [];
-  const divs = f.div === 'baja' ? ['bsf'] : (f.div === 'todos' ? DIVS : [f.div]);
+  const divs = f.div === 'baja' ? ['bsf'] : (f.div === 'todos' ? DIVS : [fam ? 'clientes' : f.div]);
   divs.forEach(dv => {
     const enDiv = lista.filter(t => t.division === dv); if (!enDiv.length) return;
     const orden = ordenGrupos(dv);
@@ -1172,10 +1196,12 @@ function refreshPersonal() {
   });
   const otros = lista.filter(t => !DIVS.includes(t.division));
   if (otros.length) grupos.push({ dv: '', g: 'Sin división', ts: otros });
+  vacios.forEach(g => grupos.push({ dv: 'clientes', g, ts: [] }));
   box.innerHTML = grupos.map(({ dv, g, ts }) => `
     <section class="group">
-      <h2 class="group-h ${dv || 'general'}${norm(g) === norm(APOYO_KOV) ? ' apoyo' : dv === 'bsf' && norm(g) === 'jardineros' ? ' jardin' : ''}"><span class="g-txt"><span class="g-div">${esc(dv ? DIV[dv].nombre : 'Sin división')}${esPorIngreso(g) ? ' · por fecha de ingreso' : ''}</span><span class="g-name">${esc(g || 'Sin área')}</span></span><span class="g-n">${ts.length} ${ts.length === 1 ? 'persona' : 'personas'}</span></h2>
-      ${listaConLugares(ts, g)}
+      <h2 class="group-h ${dv || 'general'}${norm(g) === norm(APOYO_KOV) ? ' apoyo' : dv === 'bsf' && norm(g) === 'jardineros' ? ' jardin' : ''}"><span class="g-txt"><span class="g-div">${esc(dv === 'clientes' ? familiaDe(g) : dv ? DIV[dv].nombre : 'Sin división')}${esPorIngreso(g) ? ' · por fecha de ingreso' : ''}</span><span class="g-name">${esc(g || 'Sin área')}</span></span><span class="g-n">${ts.length} ${ts.length === 1 ? 'persona' : 'personas'}</span></h2>
+      ${ts.length ? listaConLugares(ts, g) : '<p class="cli-vacio">Todavía no hay trabajadores en este cliente.</p>'}
+      ${fam && g ? `<div class="cli-pie"><button type="button" class="btn sm" data-act="nuevo-trabajador" data-div="clientes" data-grupo="${esc(g)}">${ic('plus')}Agregar trabajador</button></div>` : ''}
     </section>`).join('');
 }
 function rowTrab(t) {
@@ -1218,7 +1244,7 @@ function vEntregasShell() {
       <option value="todos"${f.div === 'todos' ? ' selected' : ''}>Todas las divisiones</option>
       <option value="bsf"${f.div === 'bsf' ? ' selected' : ''}>Bodegas San Francisco</option>
       <option value="kovacs"${f.div === 'kovacs' ? ' selected' : ''}>Kovacs</option>
-      <option value="clientes"${f.div === 'clientes' ? ' selected' : ''}>Nuevos clientes</option>
+      <option value="clientes"${f.div === 'clientes' ? ' selected' : ''}>${esc(DIV.clientes.nombre)}</option>
     </select></label>
     <label><span class="sr">Área o sucursal</span><select class="select" id="eArea"></select></label>
   </div>
@@ -2235,25 +2261,7 @@ async function descargarAsisPDF() {
   doc.save(asisNombreArchivo('pdf'));
 }
 
-/* ================= Vista: Nuevos clientes ================= */
-// Clientes que no son Bodegas San Francisco ni Kovacs. La lista está en config.clientesNuevos;
-// su personal tiene division 'clientes' y el nombre del cliente en grupo.
-function vClientes() {
-  const gente = activos().filter(t => t.division === 'clientes'), cs = ordenGrupos('clientes'), sin = gente.filter(t => !t.grupo);
-  const tarjeta = (c, ts) => `<section class="group">
-    <h2 class="group-h clientes"><span class="g-txt"><span class="g-div">Cliente</span><span class="g-name">${esc(c || 'Sin cliente asignado')}</span></span><span class="g-n">${ts.length} ${ts.length === 1 ? 'persona' : 'personas'}</span></h2>
-    ${ts.length ? listaConLugares(ts, c) : '<p class="cli-vacio">Todavía no hay trabajadores en este cliente.</p>'}
-    ${c ? `<div class="cli-pie"><button type="button" class="btn sm" data-act="nuevo-trabajador" data-div="clientes" data-grupo="${esc(c)}">${ic('plus')}Agregar trabajador</button></div>` : ''}
-  </section>`;
-  return `
-  <div class="page-head">
-    <div><h1>Nuevos clientes</h1><p class="sub">${cs.length} ${cs.length === 1 ? 'cliente' : 'clientes'} · ${gente.length} ${gente.length === 1 ? 'trabajador' : 'trabajadores'}</p></div>
-    <div class="actions"><button type="button" class="btn primary" data-act="nuevo-cliente">${ic('plus')}Agregar cliente</button></div>
-  </div>
-  <div id="cliList">${cs.length || sin.length
-    ? cs.map(c => tarjeta(c, ordenArea(c, gente.filter(t => t.grupo === c)))).join('') + (sin.length ? tarjeta('', ordenArea('', sin)) : '')
-    : '<div class="empty"><b>Todavía no hay clientes nuevos</b><span>Agrega el primero con el botón “Agregar cliente”.</span></div>'}</div>`;
-}
+/* ---- Agregar cliente ---- */
 function shCliente() {
   return sheetTop('Agregar cliente') + `
   <div class="sheet-body form">
@@ -2266,7 +2274,7 @@ async function guardarCliente() {
   const msg = !nombre ? 'Escribe el nombre del cliente.' : ordenGrupos('clientes').some(c => norm(c) === norm(nombre)) ? 'Ese cliente ya está agregado.' : '';
   e.textContent = msg; e.hidden = !msg; if (msg) return;
   const nueva = Object.assign({}, S.config || {}, { clientesNuevos: (cfg().clientesNuevos || []).concat([nombre]), actualizado: new Date().toISOString() });
-  if (await guardar(() => S.db.doc('config/general').set(nueva), `${nombre} fue agregado`)) { S.config = nueva; closeSheet(); renderView(false); }
+  if (await guardar(() => S.db.doc('config/general').set(nueva), `${nombre} fue agregado`)) { S.config = nueva; S.f.personal = { q: '', div: 'c:' + familiaDe(nombre), grupo: '' }; go('personal'); }
 }
 
 /* ================= Vista: Ajustes ================= */
@@ -2293,7 +2301,7 @@ function vAjustes() {
     <section class="card"><div class="field"><label for="setCargos" class="card-title">Cargos</label><span class="hint">Una por línea. Aparecen como sugerencia al agregar un trabajador.</span><textarea class="inp" id="setCargos" rows="8">${esc((c.cargos || []).join('\n'))}</textarea></div></section>
     <section class="card"><div class="field"><label for="setBsf" class="card-title">Áreas de Bodegas San Francisco</label><span class="hint">Una por línea.</span><textarea class="inp" id="setBsf" rows="5">${esc((c.gruposBsf || []).join('\n'))}</textarea></div></section>
     <section class="card"><div class="field"><label for="setKov" class="card-title">Sucursales de Kovacs</label><span class="hint">Una por línea.</span><textarea class="inp" id="setKov" rows="7">${esc((c.sucursalesKovacs || []).join('\n'))}</textarea></div></section>
-    <section class="card"><div class="field"><label for="setCli" class="card-title">Nuevos clientes</label><span class="hint">Uno por línea.</span><textarea class="inp" id="setCli" rows="5">${esc((c.clientesNuevos || []).join('\n'))}</textarea></div></section>
+    <section class="card"><div class="field"><label for="setCli" class="card-title">Otros clientes</label><span class="hint">Uno por línea. Los que empiezan con “Open” van juntos; los demás salen con su nombre en el menú.</span><textarea class="inp" id="setCli" rows="5">${esc((c.clientesNuevos || []).join('\n'))}</textarea></div></section>
     <section class="card"><div class="field"><label for="setFL" class="card-title">Puntos de Full Lavado (carwash)</label><span class="hint">Uno por línea. Solo para registrar equipos.</span><textarea class="inp" id="setFL" rows="5">${esc((Array.isArray(c.puntosFullLavado) ? c.puntosFullLavado : PUNTOS_FL_DEF).join('\n'))}</textarea></div></section>
     <section class="card"><div class="field"><label for="setFeriados" class="card-title">Feriados (asistencia)</label><span class="hint">Uno por línea, como 25/12/2026. Quedan como L (libre) para Jardineros y Kovacs.</span><textarea class="inp" id="setFeriados" rows="7">${esc((Array.isArray(c.feriados) ? c.feriados : FERIADOS_DEF).slice().sort().map(fCorta).join('\n'))}</textarea></div>
     <div class="field"><label for="setSabJardin">Jardineros: un sábado que se trabajó</label><span class="hint">Se trabaja sábado por medio; desde esta fecha se alternan los sábados libres.</span><input class="inp" type="date" id="setSabJardin" value="${esc(c.sabadoJardinTrabajado || SAB_JARDIN_DEF)}"></div></section>
@@ -2396,7 +2404,9 @@ function firmaSVG(f, cls) {
 /* ---- Agregar / editar trabajador ---- */
 function shTrabajador({ id, div, grupo }) {
   const t = id ? trabPorId(id) : null;
-  const v = t || { division: div || (DIVS.includes(S.f.personal.div) ? S.f.personal.div : 'bsf'), grupo: grupo || '', tallas: {} };
+  // Si está mirando un cliente, parte con ese cliente elegido
+  const fp = S.view === 'personal' ? S.f.personal.div : '', cs = fp.startsWith('c:') ? clientesDe(fp.slice(2)) : [];
+  const v = t || { division: div || (DIVS.includes(fp) ? fp : fp.startsWith('c:') ? 'clientes' : 'bsf'), grupo: grupo || (cs.length === 1 ? cs[0] : ''), tallas: {} };
   const tl = v.tallas || {};
   const tallasPolera = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
   return sheetTop(t ? 'Editar trabajador' : 'Agregar trabajador') + `
@@ -2409,7 +2419,7 @@ function shTrabajador({ id, div, grupo }) {
     <div class="field"><span class="lbl" id="lDiv">División</span><div class="seg" role="group" aria-labelledby="lDiv">
       <button type="button" class="bsf" data-tdiv="bsf" aria-pressed="${v.division === 'bsf'}">Bodegas San Francisco</button>
       <button type="button" class="kovacs" data-tdiv="kovacs" aria-pressed="${v.division === 'kovacs'}">Kovacs</button>
-      <button type="button" class="clientes" data-tdiv="clientes" aria-pressed="${v.division === 'clientes'}">Nuevos clientes</button>
+      <button type="button" class="clientes" data-tdiv="clientes" aria-pressed="${v.division === 'clientes'}">${esc(DIV.clientes.corto)}</button>
     </div><input type="hidden" id="tDiv" value="${esc(v.division || 'bsf')}"></div>
     <div class="grid2">
       <div class="field"><label for="tGrupo" id="lGrupo">${etqGrupo(v.division)}</label><select class="inp" id="tGrupo">${grupoOpts(v.division || 'bsf', v.grupo)}</select></div>
@@ -2655,12 +2665,13 @@ document.addEventListener('click', async ev => {
   const nav = ev.target.closest('a[href^="#"]');
   if (nav && !ev.defaultPrevented) {
     const v = nav.getAttribute('href').slice(1);
+    if (v === 'personal') S.f.personal = { q: '', div: nav.dataset.pmenu || 'todos', grupo: '' };
     if (VIEWS.includes(v)) { ev.preventDefault(); go(v); return; }
   }
   const el = ev.target.closest('[data-act],[data-pdiv],[data-ediv],[data-egrupo],[data-emodo],[data-gdiv],[data-goto],[data-tdiv],[data-gsel],[data-eqtipo]');
   if (!el) return;
   const d = el.dataset;
-  if (d.pdiv) { S.f.personal.div = d.pdiv; S.f.personal.grupo = ''; $$('[data-pdiv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pdiv === d.pdiv)); refreshPersonal(); return; }
+  if (d.pdiv) { S.f.personal.div = d.pdiv; S.f.personal.grupo = ''; $$('[data-pdiv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.pdiv === d.pdiv)); pintarMenu(); refreshPersonal(); return; }
   if (el.hasAttribute('data-egrupo')) { S.f.entregas.grupo = d.egrupo; refreshEntregas(); return; }
   if (d.ediv) { S.f.entregas.div = d.ediv; S.f.entregas.grupo = ''; $$('[data-ediv]').forEach(b => b.setAttribute('aria-pressed', b.dataset.ediv === d.ediv)); refreshEntregas(); return; }
   if (d.emodo) { S.f.entregas.modo = d.emodo; $$('[data-emodo]').forEach(b => b.setAttribute('aria-selected', b.dataset.emodo === d.emodo)); refreshEntregas(); return; }
@@ -2800,7 +2811,7 @@ document.addEventListener('click', async ev => {
     $('#np1').value = ''; $('#np2').value = ''; S.ajustesDirty = false; toast('Contraseña cambiada'); return;
   }
   if (a === 'csv-personal') { descargarPersonal(); return; }
-  if (a === 'qn-hoja') { guardarQuin(); QS.hoja = QN_HOJAS[d.v] ? d.v : 'bsf'; refreshQuin(true); return; }
+  if (a === 'qn-hoja') { guardarQuin(); QS.hoja = d.v; refreshQuin(true); return; }
   if (a === 'qn-modo') { guardarQuin(); QS.modo = d.v === 'hist' ? 'hist' : 'mes'; refreshQuin(true); return; }
   if (a === 'qn-mes') { quinMes(mesMas(QS.mes, +d.v)); return; }
   if (a === 'qn-recargar') { QS.falla = {}; refreshQuin(true); return; }
@@ -3002,22 +3013,18 @@ const QS = { mes: mesKey(hoyISO()), hoja: 'bsf', modo: 'mes', pend: new Set(), v
 S.quin = {};
 const quinCargando = {};
 // Pestañas de quincenas (pantalla y Excel), en el orden que pidió la oficina
-const QN_HOJAS = {
-  bsf: { corto: 'BSF', cls: 'bsf' },
-  jardineros: { corto: 'Jardineros', cls: 'jardin' },
-  kovacs: { corto: 'Kovacs', cls: 'kovacs' },
-  open: { get corto() { return ordenGrupos('clientes').every(c => norm(c).startsWith('open')) ? 'Open' : 'Open y otros'; }, cls: 'clientes' }
-};
-const QN_ORDEN = Object.keys(QN_HOJAS);
-const hojaDe = (division, grupo) => division === 'kovacs' ? 'kovacs' : division === 'clientes' ? 'open' : division === 'bsf' ? (norm(grupo) === 'jardineros' ? 'jardineros' : 'bsf') : '';
+const quinHojas = () => [{ id: 'bsf', corto: 'BSF', cls: 'bsf' }, { id: 'jardineros', corto: 'Jardineros', cls: 'jardin' }, { id: 'kovacs', corto: 'Kovacs', cls: 'kovacs' },
+  ...familias().map(f => ({ id: 'c:' + f, corto: f, cls: 'clientes' }))];
+const quinHojaDe = id => { const hs = quinHojas(); return hs.find(h => h.id === id) || hs[0]; };
+const hojaDe = (division, grupo) => division === 'kovacs' ? 'kovacs' : division === 'clientes' ? 'c:' + familiaDe(grupo) : division === 'bsf' ? (norm(grupo) === 'jardineros' ? 'jardineros' : 'bsf') : '';
 // Dentro de cada pestaña se separa por sucursal, cliente o área; en Jardineros, por lugar
 const quinClave = (hoja, grupo, lugar) => (hoja === 'jardineros' ? lugar : grupo) || '';
 function quinAgrupar(hoja, xs) {
-  const orden = hoja === 'kovacs' ? ordenGrupos('kovacs') : hoja === 'open' ? ordenGrupos('clientes') : hoja === 'bsf' ? ordenGrupos('bsf') : [];
+  const orden = hoja === 'kovacs' ? ordenGrupos('kovacs') : hoja.startsWith('c:') ? ordenGrupos('clientes') : hoja === 'bsf' ? ordenGrupos('bsf') : [];
   const pos = g => { const i = orden.indexOf(g); return i < 0 ? (g ? 98 : 99) : i; }, claves = [...new Set(xs.map(x => x.g))];
   return claves.sort((a, b) => pos(a) - pos(b) || a.localeCompare(b)).map(g => ({
     g, gente: ordenArea(g, xs.filter(x => x.g === g), x => x.t),
-    titulo: hoja === 'kovacs' ? sucCorta(g) || 'Sin sucursal' : g || (hoja === 'open' ? 'Sin cliente' : hoja === 'bsf' ? 'Sin área' : claves.length > 1 ? 'Resto de Jardineros' : 'Jardineros')
+    titulo: hoja === 'kovacs' ? sucCorta(g) || 'Sin sucursal' : g || (hoja.startsWith('c:') ? 'Sin cliente' : hoja === 'bsf' ? 'Sin área' : claves.length > 1 ? 'Resto de Jardineros' : 'Jardineros')
   }));
 }
 const sumaQ = xs => xs.reduce((a, x) => a + (x.monto || 0), 0);
@@ -3083,7 +3090,7 @@ function refreshQuin(forzar) {
   box.innerHTML = quinHTML();
   const tabla = $('.qh-caja', box); if (tabla) tabla.scrollLeft = tabla.scrollWidth; // el mes más nuevo queda a la vista
 }
-const qnCls = (hoja, g) => norm(g) === norm(APOYO_KOV) ? 'kovacs apoyo' : QN_HOJAS[hoja].cls;
+const qnCls = (hoja, g) => norm(g) === norm(APOYO_KOV) ? 'kovacs apoyo' : quinHojaDe(hoja).cls;
 function quinHTML() {
   const mes = QS.mes, hasta = mesMas(mesKey(hoyISO()), 1);
   const nav = `<div class="as-nav">
@@ -3098,8 +3105,8 @@ function quinHTML() {
   if (pide.map(quinDe).some(x => !x)) return cab + (pide.some(m => QS.falla[m])
     ? `<div class="empty"><b>No se pudieron cargar las quincenas</b><span>Revisa tu conexión.</span><button type="button" class="btn" data-act="qn-recargar">Intentar de nuevo</button></div>`
     : '<p class="loading">Cargando quincenas…</p>');
-  const hoja = QS.hoja, N = QN_HOJAS[hoja];
-  const hojas = `<div class="seg qn-hojas" role="group" aria-label="Pestaña">${QN_ORDEN.map(v => `<button type="button" class="${QN_HOJAS[v].cls}" data-act="qn-hoja" data-v="${v}" aria-pressed="${hoja === v}">${esc(QN_HOJAS[v].corto)}</button>`).join('')}</div>`;
+  const N = quinHojaDe(QS.hoja), hoja = QS.hoja = N.id;
+  const hojas = `<div class="seg qn-hojas" role="group" aria-label="Pestaña">${quinHojas().map(h => `<button type="button" class="${h.cls}" data-act="qn-hoja" data-v="${esc(h.id)}" aria-pressed="${hoja === h.id}">${esc(h.corto)}</button>`).join('')}</div>`;
   if (QS.modo === 'hist') return cab + hojas + quinHistHTML(hoja);
   const D = quinDatos(hoja, mes), mesAnt = mesMas(mes, -1), ant = quinDe(mesAnt) || {};
   const fila = (x, i, g) => {
@@ -3114,7 +3121,7 @@ function quinHTML() {
       ${g.gente.map((x, i) => fila(x, i + 1, g.g)).join('')}</section>`).join('')}</div>` : `<div class="empty"><b>No hay personas de ${esc(N.corto)} en este mes</b></div>`}`;
 }
 function quinHistHTML(hoja) {
-  const H = quinHistorial(hoja), N = QN_HOJAS[hoja], n = H.meses.length;
+  const H = quinHistorial(hoja), N = quinHojaDe(hoja), n = H.meses.length;
   if (!H.gente.length) return `<div class="empty"><b>No hay quincenas de ${esc(N.corto)} en estos 6 meses</b><span>Van apareciendo aquí a medida que las anotas.</span></div>`;
   const corto = m => `${capi(mesCorto(m))} ${m.slice(2, 4)}`, c = v => v ? clp(v) : '<span class="qh-no">–</span>';
   return `<p class="sub">Lo que ha pedido cada persona entre ${esc(mesNombre(H.meses[0]))} y ${esc(mesNombre(H.meses[n - 1]))}.</p>
@@ -3123,15 +3130,15 @@ function quinHistHTML(hoja) {
   <tfoot><tr><th scope="row">Total ${esc(N.corto)}</th>${H.totales.map(v => `<td>${c(v)}</td>`).join('')}<td>${clp(H.total)}</td></tr></tfoot></table></div>`;
 }
 function quinKpis() {
-  const Ds = QN_ORDEN.map(h => quinDatos(h, QS.mes));
+  const hs = quinHojas(), Ds = hs.map(h => quinDatos(h.id, QS.mes));
   const k = (n, d) => `<div class="kpi"><span>${esc(n)}</span><b>${clp(d.total)}</b><span>${d.n - d.faltan.length} de ${d.n} anotadas</span></div>`;
-  return QN_ORDEN.map((h, i) => k('Total ' + QN_HOJAS[h].corto, Ds[i])).join('') + `<div class="kpi"><span>Total general</span><b>${clp(Ds.reduce((a, x) => a + x.total, 0))}</b><span>${esc(capi(mesNombre(QS.mes)))}</span></div>`;
+  return hs.map((h, i) => k('Total ' + h.corto, Ds[i])).join('') + `<div class="kpi"><span>Total general</span><b>${clp(Ds.reduce((a, x) => a + x.total, 0))}</b><span>${esc(capi(mesNombre(QS.mes)))}</span></div>`;
 }
 function quinEstado(D) {
   const pill = QS.error ? '<span class="pill bad">No se pudo guardar</span><button type="button" class="btn sm" data-act="qn-reintentar">Intentar de nuevo</button>'
     : QS.pend.size || QS.guardando ? '<span class="pill warn">Guardando…</span>'
     : `<span class="pill ok">${ic('check')}Todo guardado</span>`;
-  const nF = D.faltan.length, nR = D.raros.length, corto = QN_HOJAS[QS.hoja].corto;
+  const nF = D.faltan.length, nR = D.raros.length, corto = quinHojaDe(QS.hoja).corto;
   const txt = nR ? `Revisa: hay ${nR} ${nR === 1 ? 'monto menor' : 'montos menores'} a $1.000.`
     : nF && nF === D.n ? 'Escribe el monto y pasa al siguiente con Enter. Se guarda solo.'
     : nF ? `${nF === 1 ? '1 persona' : `${nF} personas`} sin monto en ${corto}.`
@@ -3194,8 +3201,8 @@ function quinMes(mes) {
 
 /* ---- Excel de quincenas: una hoja por pestaña; solo área, nombre y monto ---- */
 function quinHoja(hoja, mes, primera) {
-  const N = QN_HOJAS[hoja], H = xlsxFilas(), nombre = N.corto.toUpperCase(), sumas = [];
-  const COL = { kovacs: [XS.sucKov, XS.kovM], open: [XS.cliente, XS.clienteM], jardineros: [XS.sucJar, XS.jarM], bsf: [XS.areaBsf, XS.areaBsfM] };
+  const N = quinHojaDe(hoja), H = xlsxFilas(), nombre = N.corto.toUpperCase(), sumas = [];
+  const color = { kovacs: [XS.sucKov, XS.kovM], clientes: [XS.cliente, XS.clienteM], jardin: [XS.sucJar, XS.jarM], bsf: [XS.areaBsf, XS.areaBsfM] }[N.cls];
   // Solo salen las personas que tienen monto ese mes
   const grupos = quinDatos(hoja, mes).grupos.map(g => ({ g: g.g, titulo: g.titulo, total: g.total, gente: g.gente.filter(x => x.monto > 0) })).filter(g => g.gente.length);
   H.fila([[0, `QUINCENAS ${nombre} ${mesNombre(mes).toUpperCase()}`, XS.titulo]], 22);
@@ -3203,7 +3210,7 @@ function quinHoja(hoja, mes, primera) {
   let r = H.fila([[0, 'NOMBRE COMPLETO', XS.head], [1, 'MONTO', XS.head]], 20);
   grupos.forEach((g, gi) => {
     if (gi) r = H.fila([[0, '', 0]], 8);
-    const [st, stM] = norm(g.g) === norm(APOYO_KOV) ? [XS.apoyo, XS.apoyoM] : COL[hoja], n = g.gente.length;
+    const [st, stM] = norm(g.g) === norm(APOYO_KOV) ? [XS.apoyo, XS.apoyoM] : color, n = g.gente.length;
     r = H.fila([[0, g.titulo.toUpperCase(), st], [1, { f: `SUM(B${r + 2}:B${r + 1 + n})`, v: g.total }, stM]], 19);
     sumas.push('B' + r);
     g.gente.forEach(x => { r = H.fila([[0, x.t.nombre, XS.nombre], [1, x.monto, XS.monto]], 17); });
@@ -3212,7 +3219,7 @@ function quinHoja(hoja, mes, primera) {
   H.fila([[0, '', 0]], 8);
   H.fila([[0, `TOTAL ${nombre}`, XS.totT], [1, sumas.length ? { f: sumas.join('+'), v: sumaQ(grupos.map(g => ({ monto: g.total }))) } : 0, XS.totM]], 22);
   return {
-    nombre, titulos: '$3:$3',
+    nombre: nombre.replace(/[[\]:*?\/\\']/g, ' ').slice(0, 31), titulos: '$3:$3', // Excel no acepta esos signos ni más de 31 letras
     xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
@@ -3223,11 +3230,11 @@ function quinHoja(hoja, mes, primera) {
 </worksheet>`
   };
 }
-const quinXlsx = mes => xlsxLibro(QN_ORDEN.map((h, i) => quinHoja(h, mes, i === 0)));
+const quinXlsx = mes => xlsxLibro(quinHojas().map((h, i) => quinHoja(h.id, mes, i === 0)));
 function descargarQuincenas() {
   const mes = QS.mes;
   if (!S.quin[mes]) { toast('Espera a que carguen las quincenas.'); return; }
-  const Ds = QN_ORDEN.map(h => quinDatos(h, mes)), f = Ds.reduce((a, D) => a + D.faltan.length, 0);
+  const Ds = quinHojas().map(h => quinDatos(h.id, mes)), f = Ds.reduce((a, D) => a + D.faltan.length, 0);
   if (!Ds.some(D => D.total)) { toast(`Todavía no hay quincenas anotadas en ${mesNombre(mes)}.`); return; }
   try {
     bajarXlsx(quinXlsx(mes), `quincenas-${mesNombre(mes).replace(' ', '-')}.xlsx`);
