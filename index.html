@@ -2102,6 +2102,8 @@ ${[[164, 0, 0, 'right'], [0, 5, 7, 'left'], [164, 5, 7, 'right'], [0, 5, 8, 'lef
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
+// Los mismos estilos con la letra más grande, para las quincenas
+const XLSX_STYLES_GRANDE = XLSX_STYLES.replace(/<sz val="(\d+)"/g, (m, n) => `<sz val="${{ 10: 14, 11: 15, 14: 20 }[n] || n}"`);
 // Filas de una hoja. Cada celda es [columna, valor, estilo]; el valor puede ser { f: fórmula, v: resultado }.
 function xlsxFilas() {
   const filas = []; let r = 0;
@@ -2118,14 +2120,14 @@ function xlsxFilas() {
   };
 }
 // Arma el archivo .xlsx con una o más hojas: [{ nombre, xml, titulos: '$3:$4' (filas que se repiten al imprimir) }]
-function xlsxLibro(hojas) {
+function xlsxLibro(hojas, estilos = XLSX_STYLES) {
   const cab = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', rel = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', n = hojas.length;
   return zipStore([
     ['[Content_Types].xml', `${cab}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>${hojas.map((h, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`],
     ['_rels/.rels', `${cab}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="${rel}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
     ['xl/workbook.xml', `${cab}<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="${rel}"><sheets>${hojas.map((h, i) => `<sheet name="${xEsc(h.nombre)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets><definedNames>${hojas.map((h, i) => `<definedName name="_xlnm.Print_Titles" localSheetId="${i}">'${xEsc(h.nombre)}'!${h.titulos}</definedName>`).join('')}</definedNames></workbook>`],
     ['xl/_rels/workbook.xml.rels', `${cab}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">${hojas.map((h, i) => `<Relationship Id="rId${i + 1}" Type="${rel}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${n + 1}" Type="${rel}/styles" Target="styles.xml"/></Relationships>`],
-    ['xl/styles.xml', XLSX_STYLES],
+    ['xl/styles.xml', estilos],
     ...hojas.map((h, i) => [`xl/worksheets/sheet${i + 1}.xml`, h.xml])
   ]);
 }
@@ -3203,32 +3205,32 @@ function quinHoja(hoja, mes, primera) {
   const N = quinHojaDe(hoja), H = xlsxFilas(), nombre = N.corto.toUpperCase(), sumas = [];
   const [st, stM] = { kovacs: [XS.sucKov, XS.kovM], clientes: [XS.cliente, XS.clienteM], jardin: [XS.sucJar, XS.jarM], bsf: [XS.areaBsf, XS.areaBsfM] }[N.cls];
   const grupos = quinDatos(hoja, mes).grupos; // salen todos; quien no pidió o no tiene monto va con $0
-  H.fila([[0, `QUINCENAS ${nombre} ${mesNombre(mes).toUpperCase()}`, XS.titulo]], 22);
-  H.fila([[0, EMPRESA.nombre, XS.sub]]);
-  let r = H.fila([[0, 'NOMBRE COMPLETO', XS.head], [1, 'MONTO', XS.head]], 20);
+  H.fila([[0, `QUINCENAS ${nombre} ${mesNombre(mes).toUpperCase()}`, XS.titulo]], 32);
+  H.fila([[0, EMPRESA.nombre, XS.sub]], 22);
+  let r = H.fila([[0, 'NOMBRE COMPLETO', XS.head], [1, 'MONTO', XS.head]], 28);
   grupos.forEach((g, gi) => {
-    if (gi) r = H.fila([[0, '', 0]], 8);
+    if (gi) r = H.fila([[0, '', 0]], 11);
     const n = g.gente.length;
-    r = H.fila([[0, g.titulo.toUpperCase(), st], [1, { f: `SUM(B${r + 2}:B${r + 1 + n})`, v: g.total }, stM]], 19);
+    r = H.fila([[0, g.titulo.toUpperCase(), st], [1, { f: `SUM(B${r + 2}:B${r + 1 + n})`, v: g.total }, stM]], 27);
     sumas.push('B' + r);
-    g.gente.forEach(x => { r = H.fila([[0, x.t.nombre, XS.nombre], [1, x.monto || 0, XS.monto]], 17); });
+    g.gente.forEach(x => { r = H.fila([[0, x.t.nombre, XS.nombre], [1, x.monto || 0, XS.monto]], 24); });
   });
-  if (!grupos.length) H.fila([[0, 'Sin personas este mes', XS.nombre], [1, '', XS.monto]], 17);
-  H.fila([[0, '', 0]], 8);
-  H.fila([[0, `TOTAL ${nombre}`, XS.totT], [1, sumas.length ? { f: sumas.join('+'), v: sumaQ(grupos.map(g => ({ monto: g.total }))) } : 0, XS.totM]], 22);
+  if (!grupos.length) H.fila([[0, 'Sin personas este mes', XS.nombre], [1, '', XS.monto]], 24);
+  H.fila([[0, '', 0]], 11);
+  H.fila([[0, `TOTAL ${nombre}`, XS.totT], [1, sumas.length ? { f: sumas.join('+'), v: sumaQ(grupos.map(g => ({ monto: g.total }))) } : 0, XS.totM]], 31);
   return {
     nombre: nombre.replace(/[[\]:*?\/\\']/g, ' ').slice(0, 31), titulos: '$3:$3', // Excel no acepta esos signos ni más de 31 letras
     xml: `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
-<sheetViews><sheetView${primera ? ' tabSelected="1"' : ''} workbookViewId="0" showGridLines="0"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
-<sheetFormatPr defaultRowHeight="15"/><cols><col min="1" max="1" width="48" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/></cols><sheetData>${H.xml()}</sheetData>
+<sheetViews><sheetView${primera ? ' tabSelected="1"' : ''} workbookViewId="0" showGridLines="0" zoomScale="120" zoomScaleNormal="120"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
+<sheetFormatPr defaultRowHeight="20"/><cols><col min="1" max="1" width="48" customWidth="1"/><col min="2" max="2" width="18" customWidth="1"/></cols><sheetData>${H.xml()}</sheetData>
 <printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/>
-<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="0"/>
+<pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="1"/>
 </worksheet>`
   };
 }
-const quinXlsx = mes => xlsxLibro(quinHojas().map((h, i) => quinHoja(h.id, mes, i === 0)));
+const quinXlsx = mes => xlsxLibro(quinHojas().map((h, i) => quinHoja(h.id, mes, i === 0)), XLSX_STYLES_GRANDE);
 function descargarQuincenas() {
   const mes = QS.mes;
   if (!S.quin[mes]) { toast('Espera a que carguen las quincenas.'); return; }
