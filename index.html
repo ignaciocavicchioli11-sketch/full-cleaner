@@ -3203,8 +3203,7 @@ function quinMes(mes) {
 function quinHoja(hoja, mes, primera) {
   const N = quinHojaDe(hoja), H = xlsxFilas(), nombre = N.corto.toUpperCase(), sumas = [];
   const color = { kovacs: [XS.sucKov, XS.kovM], clientes: [XS.cliente, XS.clienteM], jardin: [XS.sucJar, XS.jarM], bsf: [XS.areaBsf, XS.areaBsfM] }[N.cls];
-  // Solo salen las personas que tienen monto ese mes
-  const grupos = quinDatos(hoja, mes).grupos.map(g => ({ g: g.g, titulo: g.titulo, total: g.total, gente: g.gente.filter(x => x.monto > 0) })).filter(g => g.gente.length);
+  const grupos = quinDatos(hoja, mes).grupos; // salen todos; quien no pidió o no tiene monto va con $0
   H.fila([[0, `QUINCENAS ${nombre} ${mesNombre(mes).toUpperCase()}`, XS.titulo]], 22);
   H.fila([[0, EMPRESA.nombre, XS.sub]]);
   let r = H.fila([[0, 'NOMBRE COMPLETO', XS.head], [1, 'MONTO', XS.head]], 20);
@@ -3213,9 +3212,9 @@ function quinHoja(hoja, mes, primera) {
     const [st, stM] = norm(g.g) === norm(APOYO_KOV) ? [XS.apoyo, XS.apoyoM] : color, n = g.gente.length;
     r = H.fila([[0, g.titulo.toUpperCase(), st], [1, { f: `SUM(B${r + 2}:B${r + 1 + n})`, v: g.total }, stM]], 19);
     sumas.push('B' + r);
-    g.gente.forEach(x => { r = H.fila([[0, x.t.nombre, XS.nombre], [1, x.monto, XS.monto]], 17); });
+    g.gente.forEach(x => { r = H.fila([[0, x.t.nombre, XS.nombre], [1, x.monto || 0, XS.monto]], 17); });
   });
-  if (!grupos.length) H.fila([[0, 'Sin quincenas este mes', XS.nombre], [1, '', XS.monto]], 17);
+  if (!grupos.length) H.fila([[0, 'Sin personas este mes', XS.nombre], [1, '', XS.monto]], 17);
   H.fila([[0, '', 0]], 8);
   H.fila([[0, `TOTAL ${nombre}`, XS.totT], [1, sumas.length ? { f: sumas.join('+'), v: sumaQ(grupos.map(g => ({ monto: g.total }))) } : 0, XS.totM]], 22);
   return {
@@ -3238,7 +3237,7 @@ function descargarQuincenas() {
   if (!Ds.some(D => D.total)) { toast(`Todavía no hay quincenas anotadas en ${mesNombre(mes)}.`); return; }
   try {
     bajarXlsx(quinXlsx(mes), `quincenas-${mesNombre(mes).replace(' ', '-')}.xlsx`);
-    toast(f ? `Excel descargado. ${f === 1 ? '1 persona sin monto no sale' : `${f} personas sin monto no salen`} en la lista.` : 'Excel descargado');
+    toast(f ? `Excel descargado. Ojo: ${f === 1 ? '1 persona todavía no tiene monto y sale' : `${f} personas todavía no tienen monto y salen`} con $0.` : 'Excel descargado');
   } catch (e) { console.error(e); toast('No se pudo descargar el Excel.'); }
 }
 
