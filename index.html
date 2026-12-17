@@ -1147,12 +1147,14 @@ function filtraTrab(f) {
     return true;
   }).sort((a, b) => norm(a.nombre).localeCompare(norm(b.nombre)));
 }
-// Obras y reparación y Eléctricos van por antigüedad (fecha de ingreso); el resto, por nombre
-const POR_INGRESO = ['obras y reparacion', 'electricos'];
+// Obras y reparación, Eléctricos y Jardineros van por antigüedad (fecha de ingreso); el resto, por nombre
+const POR_INGRESO = ['obras y reparacion', 'electricos', 'jardineros'];
 const esPorIngreso = g => POR_INGRESO.includes(norm(g));
 function ordenArea(g, xs, f) {
   const t = f || (x => x), nom = (a, b) => norm(t(a).nombre).localeCompare(norm(t(b).nombre));
-  return xs.slice().sort(esPorIngreso(g) ? (a, b) => (t(a).fechaIngreso || '9999').localeCompare(t(b).fechaIngreso || '9999') || nom(a, b) : nom);
+  // En Quincenas los Jardineros se agrupan por lugar (g = 'Laguna Caren'), así que también se mira el área de cada persona
+  const porIng = esPorIngreso(g) || (xs.length > 0 && xs.every(x => esPorIngreso(t(x).grupo)));
+  return xs.slice().sort(porIng ? (a, b) => (t(a).fechaIngreso || '9999').localeCompare(t(b).fechaIngreso || '9999') || nom(a, b) : nom);
 }
 // Dentro de un área, separa por lugar fijo (ej: Laguna Caren); los sin lugar quedan juntos al final.
 function listaConLugares(ts, g) {
@@ -3112,13 +3114,13 @@ function quinHTML() {
   const D = quinDatos(hoja, mes), mesAnt = mesMas(mes, -1), ant = quinDe(mesAnt) || {};
   const fila = (x, i, g) => {
     const t = x.t, a = ant[t.id] && Number(ant[t.id].monto);
-    const sub = [esPorIngreso(g) && t.fechaIngreso ? 'Ingreso ' + fCorta(t.fechaIngreso) : '', a ? `En ${mesNombre(mesAnt).split(' ')[0]}: ${clp(a)}` : '', t.activo === false ? 'De baja' : ''].filter(Boolean).join(' · ');
+    const sub = [esPorIngreso(t.grupo) && t.fechaIngreso ? 'Ingreso ' + fCorta(t.fechaIngreso) : '', a ? `En ${mesNombre(mesAnt).split(' ')[0]}: ${clp(a)}` : '', t.activo === false ? 'De baja' : ''].filter(Boolean).join(' · ');
     return `<label class="qn-row"><span class="qn-i">${i}</span><span class="as-who"><b>${esc(t.nombre)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</span><span class="qn-in"><span aria-hidden="true">$</span><input class="inp${x.monto > 0 && x.monto < 1000 ? ' raro' : ''}" type="text" inputmode="numeric" autocomplete="off" data-qn="${esc(t.id)}" value="${x.monto == null ? '' : miles(x.monto)}" placeholder="Sin monto" aria-label="Quincena de ${esc(t.nombre)}"></span></label>`;
   };
   return cab + hojas + `
   <div class="kpis" id="qnKpis">${quinKpis()}</div>
   <div class="as-estado" id="qnEstado">${quinEstado(D)}</div>
-  ${D.n ? `<div class="qn-grupos">${D.grupos.map((g, gi) => `<section class="group"><h2 class="group-h ${N.cls}"><span class="g-txt"><span class="g-div">${esc(N.corto)} · ${g.gente.length} ${g.gente.length === 1 ? 'persona' : 'personas'}${esPorIngreso(g.g) ? ' · por fecha de ingreso' : ''}</span><span class="g-name">${esc(g.titulo)}</span></span><span class="g-n qn-tot" data-qn-tot="${gi}">${clp(g.total)}</span></h2>
+  ${D.n ? `<div class="qn-grupos">${D.grupos.map((g, gi) => `<section class="group"><h2 class="group-h ${N.cls}"><span class="g-txt"><span class="g-div">${esc(N.corto)} · ${g.gente.length} ${g.gente.length === 1 ? 'persona' : 'personas'}${g.gente.length && g.gente.every(x => esPorIngreso(x.t.grupo)) ? ' · por fecha de ingreso' : ''}</span><span class="g-name">${esc(g.titulo)}</span></span><span class="g-n qn-tot" data-qn-tot="${gi}">${clp(g.total)}</span></h2>
       ${g.gente.map((x, i) => fila(x, i + 1, g.g)).join('')}</section>`).join('')}</div>` : `<div class="empty"><b>No hay personas de ${esc(N.corto)} en este mes</b></div>`}`;
 }
 function quinHistHTML(hoja) {
