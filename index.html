@@ -1761,7 +1761,8 @@ function asisGrupos(area, gente) {
   return keys.map(k => ({
     k,
     titulo: area === 'kovacs' ? (sucCorta(k) || 'Sin sucursal') : (k || (keys.length > 1 ? 'Resto de Jardineros' : 'Jardineros')),
-    gente: gente.filter(t => A.sub(t) === k).sort((a, b) => norm(a.nombre).localeCompare(norm(b.nombre)))
+    // Jardineros por fecha de ingreso (como en Personal); Kovacs por nombre
+    gente: area === 'kovacs' ? gente.filter(t => A.sub(t) === k).sort((a, b) => norm(a.nombre).localeCompare(norm(b.nombre))) : ordenArea('Jardineros', gente.filter(t => A.sub(t) === k))
   }));
 }
 
@@ -1946,7 +1947,7 @@ function asisMesDatos(area, mes, filas) {
   const grupos = keys.map(k => ({
     k,
     titulo: kov ? (sucCorta(k) || 'Sin sucursal') : (k || (keys.length > 1 ? 'Resto de Jardineros' : 'Jardineros')),
-    gente: gente.filter(x => x.g === k).sort((a, b) => (a.apoyo ? 1 : 0) - (b.apoyo ? 1 : 0) || norm(a.nombre).localeCompare(norm(b.nombre))),
+    gente: gente.filter(x => x.g === k).sort((a, b) => (a.apoyo ? 1 : 0) - (b.apoyo ? 1 : 0) || (kov ? 0 : (a.fechaIngreso || '9999').localeCompare(b.fechaIngreso || '9999')) || norm(a.nombre).localeCompare(norm(b.nombre))),
     // Dotación: puestos fijos de la sucursal (sin apoyos ni a quien ya cambió o salió)
     dotacion: gente.filter(x => x.g === k && !x.apoyo && activoEn(x, refDot) && (kov ? grupoEn(x, refDot) === k : !!grupoEn(x, refDot))).length
   }));
