@@ -1931,6 +1931,8 @@ function asisMesDatos(area, mes, filas) {
       // Ese día fue de apoyo a otra sucursal: en su fila de siempre queda una A amarilla (la T va en la fila del apoyo)
       return r.apoyo && !x.apoyo ? { c: 'A', fuera: true, hx: 0, donde: sucCorta(r.grupo) } : null;
     }
+    // Los domingos llevan L en todas las filas, también en quien entró o salió a mitad de mes y en los apoyos
+    if (diaSem(d) === 0) return { c: 'L', auto: true, hx: 0 };
     if (activoEn(x, d) && (kov ? grupoEn(x, d) === x.g : grupoEn(x, d)) && diaLibre(x, d, x.g)) return { c: 'L', auto: true, hx: 0 };
     return null;
   };
