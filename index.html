@@ -1148,9 +1148,9 @@ function filtraTrab(f) {
     return true;
   }).sort((a, b) => norm(a.nombre).localeCompare(norm(b.nombre)));
 }
-// Obras y reparación, Eléctricos y Jardineros van por antigüedad (fecha de ingreso); el resto, por nombre
+// Obras y reparación, Eléctricos, Jardineros y las sucursales de Kovacs van por antigüedad (fecha de ingreso); el resto, por nombre
 const POR_INGRESO = ['obras y reparacion', 'electricos', 'jardineros'];
-const esPorIngreso = g => POR_INGRESO.includes(norm(g));
+const esPorIngreso = g => POR_INGRESO.includes(norm(g)) || norm(g).startsWith('kovacs ');
 function ordenArea(g, xs, f) {
   const t = f || (x => x), nom = (a, b) => norm(t(a).nombre).localeCompare(norm(t(b).nombre));
   // En Quincenas los Jardineros se agrupan por lugar (g = 'Laguna Caren'), así que también se mira el área de cada persona
@@ -1762,8 +1762,8 @@ function asisGrupos(area, gente) {
   return keys.map(k => ({
     k,
     titulo: area === 'kovacs' ? (sucCorta(k) || 'Sin sucursal') : (k || (keys.length > 1 ? 'Resto de Jardineros' : 'Jardineros')),
-    // Jardineros por fecha de ingreso (como en Personal); Kovacs por nombre
-    gente: area === 'kovacs' ? gente.filter(t => A.sub(t) === k).sort((a, b) => norm(a.nombre).localeCompare(norm(b.nombre))) : ordenArea('Jardineros', gente.filter(t => A.sub(t) === k))
+    // Del más antiguo al más nuevo, como en Personal
+    gente: ordenArea(area === 'kovacs' ? k : 'Jardineros', gente.filter(t => A.sub(t) === k))
   }));
 }
 
@@ -1859,7 +1859,7 @@ function asisDiaHTML() {
   if (kov) {
     const orden = ordenGrupos('kovacs'), pos = k => { const i = orden.indexOf(k); return i < 0 ? 99 : i; };
     const keys = [...new Set(gente.map(t => dr.marks[t.id].g))].sort((a, b) => pos(a) - pos(b) || a.localeCompare(b));
-    grupos = keys.map(k => ({ k, titulo: sucCorta(k) || 'Sin sucursal', gente: gente.filter(t => dr.marks[t.id].g === k).sort((a, b) => (dr.marks[a.id].apoyo ? 1 : 0) - (dr.marks[b.id].apoyo ? 1 : 0) || norm(a.nombre).localeCompare(norm(b.nombre))) }));
+    grupos = keys.map(k => ({ k, titulo: sucCorta(k) || 'Sin sucursal', gente: ordenArea(k, gente.filter(t => dr.marks[t.id].g === k)).sort((a, b) => (dr.marks[a.id].apoyo ? 1 : 0) - (dr.marks[b.id].apoyo ? 1 : 0)) }));
   } else grupos = asisGrupos(AS.area, gente);
   // Quien salió de apoyo a otra sucursal sigue apareciendo en la suya (sin marcar), para que se vean todos
   const fuera = k => kov ? gente.filter(t => dr.marks[t.id].apoyo && dr.marks[t.id].g !== k && grupoEn(t, f) === k) : [];
@@ -1947,10 +1947,12 @@ function asisMesDatos(area, mes, filas) {
   const refDot = dias[dias.length - 1] < hoyISO() ? dias[dias.length - 1] : hoyISO();
   const orden = kov ? ordenGrupos('kovacs') : [], pos = k => { const i = orden.indexOf(k); return i < 0 ? 99 : i; };
   const keys = [...new Set(gente.map(x => x.g))].sort((a, b) => kov ? (pos(a) - pos(b) || a.localeCompare(b)) : ((a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b)));
+  // Antigüedad en la fila: la fecha de ingreso; si ese mes estuvo en otra sucursal antes de la suya, su primer día marcado ahí
+  const antig = x => (kov && x.g !== x.grupo && Object.values(reg[x.id] || {}).filter(r => claveReg(x, r) === x.g).map(r => r.fecha).sort()[0]) || x.fechaIngreso || '9999';
   const grupos = keys.map(k => ({
     k,
     titulo: kov ? (sucCorta(k) || 'Sin sucursal') : (k || (keys.length > 1 ? 'Resto de Jardineros' : 'Jardineros')),
-    gente: gente.filter(x => x.g === k).sort((a, b) => (a.apoyo ? 1 : 0) - (b.apoyo ? 1 : 0) || (kov ? 0 : (a.fechaIngreso || '9999').localeCompare(b.fechaIngreso || '9999')) || norm(a.nombre).localeCompare(norm(b.nombre))),
+    gente: gente.filter(x => x.g === k).sort((a, b) => (a.apoyo ? 1 : 0) - (b.apoyo ? 1 : 0) || antig(a).localeCompare(antig(b)) || norm(a.nombre).localeCompare(norm(b.nombre))),
     // Dotación: puestos fijos de la sucursal (sin apoyos ni a quien ya cambió o salió)
     dotacion: gente.filter(x => x.g === k && !x.apoyo && activoEn(x, refDot) && (kov ? grupoEn(x, refDot) === k : !!grupoEn(x, refDot))).length
   }));
