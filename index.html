@@ -2148,20 +2148,20 @@ function bajarXlsx(bytes, nombre) {
 }
 function asisXlsx(area, mes, filas) {
   const D = asisMesDatos(area, mes, filas), nD = D.dias.length;
-  const hojaX = xlsxFilas(), fila = hojaX.fila;
-  const totCols = [...D.totCods, 'Hrs extra'], P = 4, nCols = P + nD + totCols.length;
-  const sinBorde = Array.from({ length: P }, (_, i) => [i, '', XS.head]);
+  const hojaX = xlsxFilas(), fila = hojaX.fila, uniones = [];
+  // Solo nombre, días y totales: RUT, cargo y fecha de ingreso se ven en Personal
+  const totCols = [...D.totCods, 'Hrs extra'], P = 1, nCols = P + nD + totCols.length;
   fila([[0, `ASISTENCIA ${ASIS_AREAS[area].nombre.toUpperCase()} ${mesNombre(mes).toUpperCase()}`, XS.titulo]], 22);
   fila([[0, `${EMPRESA.nombre} · RUT ${EMPRESA.rut} · Generado el ${fCorta(hoyISO())}`, XS.sub]]);
-  fila([...sinBorde, ...D.dias.map((d, i) => [P + i, DIA_INI[diaSem(d)], diaRojo(d) ? XS.headDom : XS.head]), ...totCols.map((c, i) => [P + nD + i, '', XS.head])]);
-  fila([[0, 'NOMBRE', XS.head], [1, 'RUT', XS.head], [2, 'CARGO', XS.head], [3, 'FECHA INGRESO', XS.head], ...D.dias.map((d, i) => [P + i, +d.slice(8), diaRojo(d) ? XS.headDom : XS.head]), ...totCols.map((c, i) => [P + nD + i, c, XS.tot])], 28);
+  fila([[0, '', XS.head], ...D.dias.map((d, i) => [P + i, DIA_INI[diaSem(d)], diaRojo(d) ? XS.headDom : XS.head]), ...totCols.map((c, i) => [P + nD + i, '', XS.head])]);
+  fila([[0, 'NOMBRE', XS.head], ...D.dias.map((d, i) => [P + i, +d.slice(8), diaRojo(d) ? XS.headDom : XS.head]), ...totCols.map((c, i) => [P + nD + i, c, XS.tot])], 28);
   D.grupos.forEach((g, gi) => {
     if (gi) fila([[0, '', 0]], 9);
     const stG = area === 'kovacs' ? XS.sucKov : XS.sucJar;
     fila(Array.from({ length: nCols }, (_, i) => [i, i === 0 ? g.titulo.toUpperCase() + (g.dotacion ? `  (${g.dotacion})` : '') : '', stG]), 18);
     g.gente.forEach(t => {
       const o = D.tot(t);
-      fila([[0, t.nombre + (t.apoyo ? ` (APOYO ${sucCorta(t.g).toUpperCase()})` : ''), XS.nombre], [1, t.rut || '', XS.centro], [2, (t.cargo || '').toUpperCase(), XS.centro], [3, t.fechaIngreso ? fCorta(t.fechaIngreso) : '', XS.centro],
+      fila([[0, t.nombre + (t.apoyo ? ` (APOYO ${sucCorta(t.g).toUpperCase()})` : ''), XS.nombre],
         ...D.dias.map((d, i) => { const x = D.celda(t, d); return [P + i, x ? x.c + (x.hx ? '+' + hxTxt(x.hx) : '') : '', x ? (x.c === 'L' ? XS.L : x.c === 'A' ? XS.A : XS.cod) : XS.vacio]; }),
         ...D.totCods.map((c, i) => [P + nD + i, o[c] || 0, XS.tot]), [P + nD + D.totCods.length, o.hx ? Math.round(o.hx * 10) / 10 : 0, XS.tot]], 17);
     });
@@ -2172,17 +2172,23 @@ function asisXlsx(area, mes, filas) {
   if (area === 'kovacs') fila([[1, 'A', XS.A], [2, 'FUE DE APOYO A OTRA SUCURSAL (SU T SALE EN ESA SUCURSAL)', 0]]);
   if (D.apoyos.length) {
     fila([]);
-    fila([[0, 'APOYOS DEL MES', XS.apoyo], [1, 'FECHA', XS.apoyo], [2, 'SUCURSAL', XS.apoyo], [3, 'REEMPLAZÓ A', XS.apoyo]]);
-    D.apoyos.forEach(r => { const a = apoyoTxt(r); fila([[0, a.quien, XS.nombre], [1, fCorta(r.fecha), XS.centro], [2, a.donde.toUpperCase(), XS.centro], [3, a.re || 'Refuerzo', XS.nombre]]); });
+    // Las columnas de los días son angostas: cada dato ocupa varias unidas (fecha 3, sucursal 6, reemplazó a 6)
+    const filaApoyo = (vals, sts) => {
+      const cs = [[0, vals[0], sts[0]]]; let c = 1; const tramos = [];
+      [3, 6, 6].forEach((n, i) => { for (let j = 0; j < n; j++) cs.push([c + j, j ? '' : vals[i + 1], sts[i + 1]]); tramos.push([c, c + n - 1]); c += n; });
+      const r = fila(cs); tramos.forEach(([a, b]) => uniones.push(`${colL(a)}${r}:${colL(b)}${r}`));
+    };
+    filaApoyo(['APOYOS DEL MES', 'FECHA', 'SUCURSAL', 'REEMPLAZÓ A'], [XS.apoyo, XS.apoyo, XS.apoyo, XS.apoyo]);
+    D.apoyos.forEach(r => { const a = apoyoTxt(r); filaApoyo([a.quien, fCorta(r.fecha), a.donde.toUpperCase(), a.re || 'Refuerzo'], [XS.nombre, XS.centro, XS.centro, XS.nombre]); });
   }
-  const cols = `<cols><col min="1" max="1" width="34" customWidth="1"/><col min="2" max="2" width="13" customWidth="1"/><col min="3" max="3" width="17" customWidth="1"/><col min="4" max="4" width="11" customWidth="1"/><col min="${P + 1}" max="${P + nD}" width="4.3" customWidth="1"/><col min="${P + nD + 1}" max="${nCols - 1}" width="5" customWidth="1"/><col min="${nCols}" max="${nCols}" width="8" customWidth="1"/></cols>`;
+  const cols = `<cols><col min="1" max="1" width="42" customWidth="1"/><col min="${P + 1}" max="${P + nD}" width="4.3" customWidth="1"/><col min="${P + nD + 1}" max="${nCols - 1}" width="5" customWidth="1"/><col min="${nCols}" max="${nCols}" width="8" customWidth="1"/></cols>`;
   const sheet = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
 <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
 <sheetViews><sheetView workbookViewId="0" showGridLines="0"><pane xSplit="1" ySplit="4" topLeftCell="B5" activePane="bottomRight" state="frozen"/></sheetView></sheetViews>
-<sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${hojaX.xml()}</sheetData>
-<pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>
-<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
+<sheetFormatPr defaultRowHeight="15"/>${cols}<sheetData>${hojaX.xml()}</sheetData>${uniones.length ? `<mergeCells count="${uniones.length}">${uniones.map(u => `<mergeCell ref="${u}"/>`).join('')}</mergeCells>` : ''}
+<printOptions horizontalCentered="1"/><pageMargins left="0.3" right="0.3" top="0.4" bottom="0.4" header="0.2" footer="0.2"/>
+<pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/>
 </worksheet>`;
   return xlsxLibro([{ nombre: capi(mesNombre(mes)).slice(0, 31), xml: sheet, titulos: '$3:$4' }]);
 }
