@@ -1726,28 +1726,22 @@ const asisGente = (area, fecha) => S.trab.filter(t => ASIS_AREAS[area].incluye(t
 // Días libres fijos (no se trabaja): domingo en Kovacs; sábado en sucursales que no abren ese día.
 // Se muestran como L en rojo sin tener que marcarlos.
 const SAB_LIBRE_KOV = ['kovacs bustamante', 'kovacs seminario pre entrega'];
-// Feriados y sábado por medio de Jardineros: se guardan en Ajustes (config); estos valores son el respaldo
+// Feriados: se guardan en Ajustes (config); estos valores son el respaldo
 const FERIADOS_DEF = ['2026-12-08', '2026-12-25', '2026-12-31'];
-const SAB_JARDIN_DEF = '2026-12-05'; // un sábado que SÍ se trabajó; desde ahí se alterna cada semana
 const feriadosSet = () => new Set(Array.isArray(cfg().feriados) ? cfg().feriados : FERIADOS_DEF);
 const esFeriado = f => feriadosSet().has(f);
-function sabJardinLibre(f) {
-  const base = parseISO(cfg().sabadoJardinTrabajado || SAB_JARDIN_DEF), d = parseISO(f);
-  if (!base || !d) return false;
-  const sem = Math.round((d - base) / (7 * 864e5));
-  return Math.abs(sem) % 2 === 1;
-}
 const esJardinero = t => t.division === 'bsf' && norm(t.grupo) === 'jardineros';
 function diaLibre(t, f, g) {
   const kov = t.division === 'kovacs', jar = esJardinero(t);
   if (!kov && !jar) return false;
   const w = diaSem(f);
   if (w === 0 || esFeriado(f)) return true;
-  if (w === 6) return kov ? SAB_LIBRE_KOV.includes(norm(g || t.grupo)) : sabJardinLibre(f);
+  // Jardineros trabaja todos los sábados
+  if (w === 6) return kov && SAB_LIBRE_KOV.includes(norm(g || t.grupo));
   return false;
 }
 // Por qué un día es libre (para los mensajes)
-const motivoLibre = (f, area) => esFeriado(f) ? 'feriado' : diaSem(f) === 0 ? 'los domingos no se trabaja' : area === 'jardineros' ? 'sábado libre (se trabaja sábado por medio)' : 'los sábados no trabaja';
+const motivoLibre = f => esFeriado(f) ? 'feriado' : diaSem(f) === 0 ? 'los domingos no se trabaja' : 'los sábados no trabaja';
 const diaRojo = d => diaSem(d) === 0 || esFeriado(d);
 const asisGenteDia = (area, fecha) => asisGente(area, fecha).filter(t => !diaLibre(t, fecha));
 // Letras que se marcan a mano: en Kovacs la L no se marca (sale sola en los días libres)
@@ -1805,7 +1799,7 @@ function refreshAsis() {
   box.innerHTML = AS.modo === 'dia' ? asisDiaHTML() : asisMesHTML();
 }
 const codBtn = (x, extra) => `<span class="cod ${x.k}${extra || ''}">${x.c}</span>`;
-const asisLeyenda = area => `<div class="legend as-leg">${codsArea(area).map(x => `<span>${codBtn(x, ' mini')}${esc(x.l)}</span>`).join('')}<span><span class="lg-c c-L">L</span>${area === 'kovacs' ? 'Libre (domingos, feriados y sábados en Bustamante y Seminario Pre entrega)' : 'Libre (domingos, feriados y sábados libres)'}</span></div>`;
+const asisLeyenda = area => `<div class="legend as-leg">${codsArea(area).map(x => `<span>${codBtn(x, ' mini')}${esc(x.l)}</span>`).join('')}<span><span class="lg-c c-L">L</span>${area === 'kovacs' ? 'Libre (domingos, feriados y sábados en Bustamante y Seminario Pre entrega)' : 'Libre (domingos y feriados)'}</span></div>`;
 // Leyenda del resumen mensual, con el mismo estilo de la planilla
 const leyendaMes = area => `<div class="legend as-leg">${['L', ...codsArea(area).map(x => x.c).filter(c => c !== 'L')].map(c => `<span><span class="lg-c c-${c}">${c}</span>${esc(ASIS_K[c].l)}</span>`).join('')}${area === 'kovacs' ? '<span><span class="lg-c c-A">A</span>Fue de apoyo a otra sucursal</span>' : ''}</div>`;
 
@@ -1826,7 +1820,7 @@ function asisDiaHTML() {
   const todoLibre = gente.length && libres.length === gente.length;
   const btnOtra = kov ? `<button type="button" class="btn sm" data-act="asis-apoyo" data-v="">${ic('plus')}Agregar apoyo</button>` : '';
   if (!gente.length) return nav + `<div class="empty"><b>No hay personas de ${esc(ASIS_AREAS[AS.area].nombre)} para esta fecha</b><span>Revisa en Personal que estén agregadas y con su fecha de ingreso.</span>${btnOtra}</div>`;
-  const notaLibre = libres.length ? `<p class="as-libre"><span class="lg-c c-L">L</span><span><b>${todoLibre ? 'Día libre' : 'Día libre en ' + esc(sucsLibres)}</b> (${esc(motivoLibre(f, AS.area))}). Quien no se marque queda como L. Si alguien sí fue a trabajar, márcalo con T.</span></p>` : '';
+  const notaLibre = libres.length ? `<p class="as-libre"><span class="lg-c c-L">L</span><span><b>${todoLibre ? 'Día libre' : 'Día libre en ' + esc(sucsLibres)}</b> (${esc(motivoLibre(f))}). Quien no se marque queda como L. Si alguien sí fue a trabajar, márcalo con T.</span></p>` : '';
   const porMarcar = gente.filter(t => !dr.marks[t.id].libre);
   const sinMarca = porMarcar.filter(t => !dr.marks[t.id].c).length;
   const estado = dr.dirty ? '<span class="pill warn">Cambios sin guardar</span>'
@@ -2320,8 +2314,7 @@ function vAjustes() {
     <section class="card"><div class="field"><label for="setKov" class="card-title">Sucursales de Kovacs</label><span class="hint">Una por línea.</span><textarea class="inp" id="setKov" rows="7">${esc((c.sucursalesKovacs || []).join('\n'))}</textarea></div></section>
     <section class="card"><div class="field"><label for="setCli" class="card-title">Otros clientes</label><span class="hint">Uno por línea. Los que empiezan con “Open” van juntos; los demás salen con su nombre en el menú.</span><textarea class="inp" id="setCli" rows="5">${esc((c.clientesNuevos || []).join('\n'))}</textarea></div></section>
     <section class="card"><div class="field"><label for="setFL" class="card-title">Puntos de Full Lavado (carwash)</label><span class="hint">Uno por línea. Solo para registrar equipos.</span><textarea class="inp" id="setFL" rows="5">${esc((Array.isArray(c.puntosFullLavado) ? c.puntosFullLavado : PUNTOS_FL_DEF).join('\n'))}</textarea></div></section>
-    <section class="card"><div class="field"><label for="setFeriados" class="card-title">Feriados (asistencia)</label><span class="hint">Uno por línea, como 25/12/2026. Quedan como L (libre) para Jardineros y Kovacs.</span><textarea class="inp" id="setFeriados" rows="7">${esc((Array.isArray(c.feriados) ? c.feriados : FERIADOS_DEF).slice().sort().map(fCorta).join('\n'))}</textarea></div>
-    <div class="field"><label for="setSabJardin">Jardineros: un sábado que se trabajó</label><span class="hint">Se trabaja sábado por medio; desde esta fecha se alternan los sábados libres.</span><input class="inp" type="date" id="setSabJardin" value="${esc(c.sabadoJardinTrabajado || SAB_JARDIN_DEF)}"></div></section>
+    <section class="card"><div class="field"><label for="setFeriados" class="card-title">Feriados (asistencia)</label><span class="hint">Uno por línea, como 25/12/2026. Quedan como L (libre) para Jardineros y Kovacs.</span><textarea class="inp" id="setFeriados" rows="7">${esc((Array.isArray(c.feriados) ? c.feriados : FERIADOS_DEF).slice().sort().map(fCorta).join('\n'))}</textarea></div></section>
   </div>
   <div class="actions"><button type="button" class="btn primary big" data-act="guardar-ajustes">${ic('check')}Guardar ajustes</button></div>
   <section class="card"><h2 class="card-title">Tu cuenta</h2>
@@ -2335,8 +2328,7 @@ function leerAjustes() {
   const lines = id => ($('#' + id).value || '').split('\n').map(s => s.trim()).filter(Boolean);
   const ps = $$('#setPrendas [data-row]').map(r => ({ nombre: $('[data-k="nombre"]', r).value.trim(), meses: Math.max(0, Number($('[data-k="meses"]', r).value) || 0), talla: $('[data-k="talla"]', r).value, div: $('[data-k="div"]', r).value })).filter(p => p.nombre);
   const feriados = [...new Set(lines('setFeriados').map(x => { const m = /^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/.exec(x); return m ? `${m[3]}-${pad2(m[2])}-${pad2(m[1])}` : (/^\d{4}-\d{2}-\d{2}$/.test(x) ? x : ''); }).filter(Boolean))].sort();
-  const sab = $('#setSabJardin') && $('#setSabJardin').value;
-  return { prendas: ps, categorias: lines('setCat'), cargos: lines('setCargos'), gruposBsf: lines('setBsf'), sucursalesKovacs: lines('setKov'), clientesNuevos: lines('setCli'), puntosFullLavado: lines('setFL'), feriados, sabadoJardinTrabajado: sab && diaSem(sab) === 6 ? sab : (cfg().sabadoJardinTrabajado || SAB_JARDIN_DEF) };
+  return { prendas: ps, categorias: lines('setCat'), cargos: lines('setCargos'), gruposBsf: lines('setBsf'), sucursalesKovacs: lines('setKov'), clientesNuevos: lines('setCli'), puntosFullLavado: lines('setFL'), feriados };
 }
 
 /* ================= Hojas (paneles) ================= */
