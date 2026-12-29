@@ -1839,7 +1839,9 @@ function asisDiaHTML() {
     const re = m.reemplaza && trabPorId(m.reemplaza);
     const casa = grupoEn(t, f);
     const sub = m.apoyo ? `<span class="pill apoyo">Apoyo ${esc(sucCorta(m.g))}${casa && casa !== m.g ? ' · viene de ' + esc(sucCorta(casa)) : ''}${re ? ' · reemplaza a ' + esc(nombreCorto(re.nombre)) : ''}</span>` : `<span>${esc(t.cargo || '')}</span>`;
-    const btnL = m.libre ? `<button type="button" class="cod libre" data-act="asis-cod" data-id="${esc(t.id)}" data-v="" aria-pressed="${!m.c}" title="Libre (no le tocaba)">L</button>` : '';
+    const btnL = m.libre ? `<button type="button" class="cod libre" data-act="asis-cod" data-id="${esc(t.id)}" data-v="" aria-pressed="${!m.c}" title="Libre (no le tocaba)">L</button>`
+      // Jardineros: hay sábados que no se trabajan; ahí la L se marca a mano
+      : m.c === 'L' || (!kov && diaSem(f) === 6) ? `<button type="button" class="cod libre" data-act="asis-cod" data-id="${esc(t.id)}" data-v="L" aria-pressed="${m.c === 'L'}" title="Libre">L</button>` : '';
     return `<div class="as-row${m.apoyo ? ' apoyo' : ''}${m.libre && !m.c ? ' libre' : ''}">
       <span class="av ${esc(t.division || '')}" aria-hidden="true">${esc(iniciales(t.nombre))}</span>
       <span class="as-who"><b>${esc(nombreCorto(t.nombre))}</b>${sub}</span>
