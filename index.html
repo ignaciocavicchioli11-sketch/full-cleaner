@@ -58,7 +58,7 @@ span.cod { cursor: default; }
 .cod.bad[aria-pressed="true"], span.cod.bad { background: #FB923C; border-color: #EA580C; color: #431407; }
 .cod.none[aria-pressed="true"], span.cod.none { background: var(--none-soft); border-color: var(--none); color: var(--none); }
 .cod.warn[aria-pressed="true"], span.cod.warn { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
-.cod.vac[aria-pressed="true"], span.cod.vac { background: color-mix(in srgb, #3B82F6 16%, var(--surface)); border-color: color-mix(in srgb, #3B82F6 80%, var(--ink)); color: color-mix(in srgb, #3B82F6 75%, var(--ink)); }
+.cod.vac[aria-pressed="true"], span.cod.vac { background: #7DD3FC; border-color: #0284C7; color: #082F49; }
 .cod.perm[aria-pressed="true"], span.cod.perm { background: color-mix(in srgb, #8B5CF6 16%, var(--surface)); border-color: color-mix(in srgb, #8B5CF6 80%, var(--ink)); color: color-mix(in srgb, #8B5CF6 70%, var(--ink)); }
 .cod.mini { min-width: 24px; height: 22px; font-size: 11px; border-radius: 6px; padding: 0 4px; border-width: 1px; }
 .as-hx { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); }
@@ -83,6 +83,8 @@ span.cod { cursor: default; }
 .as-tabla td.as-c { font-weight: 600; border-left: 1px solid var(--line); }
 /* F de falta: naranjo fuerte, para que se distinga de la L (rosada) y la A (amarilla) */
 .c-F, .lg-c.c-F { background: #FB923C; color: #431407; font-weight: 700; }
+/* V de vacaciones: celeste */
+.c-V, .lg-c.c-V { background: #7DD3FC; color: #082F49; font-weight: 700; }
 .c-A, .lg-c.c-A { background: var(--apo); color: var(--apo-ink); font-weight: 700; }
 .c-L, .lg-c.c-L { background: color-mix(in srgb, #E8909A 45%, var(--surface)); color: #C00000; font-weight: 700; }
 .lg-c { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 4px; border: 1px solid var(--line-2); border-radius: 4px; font-weight: 700; font-size: 11.5px; background: var(--surface); color: var(--ink); }
@@ -2084,15 +2086,15 @@ function zipStore(files) {
 const xEsc = v => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const colL = i => { let s = ''; i++; while (i) { const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
 // Estilos (índices de cellXfs), parecidos a la planilla de asistencia de Full Cleaner
-const XS = { titulo: 1, sub: 2, head: 3, nombre: 4, grupo: 5, cod: 6, L: 7, vacio: 8, tot: 9, headDom: 10, centro: 11, sucKov: 12, sucJar: 13, apoyo: 14, A: 15, monto: 16, totT: 17, totM: 18, areaBsf: 19, areaBsfM: 20, cliente: 21, clienteM: 22, kovM: 23, jarM: 24, apoyoM: 25, F: 26 };
+const XS = { titulo: 1, sub: 2, head: 3, nombre: 4, grupo: 5, cod: 6, L: 7, vacio: 8, tot: 9, headDom: 10, centro: 11, sucKov: 12, sucJar: 13, apoyo: 14, A: 15, monto: 16, totT: 17, totM: 18, areaBsf: 19, areaBsfM: 20, cliente: 21, clienteM: 22, kovM: 23, jarM: 24, apoyoM: 25, F: 26, V: 27 };
 const XLSX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0"/></numFmts>
 <fonts count="6"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF5F6973"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFC00000"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>
-<fills count="11"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4C7CB"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC00000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E7D32"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE047"/><bgColor indexed="64"/></patternFill></fill>${['FF1F2937', 'FFC2410C', 'FF1D4ED8', 'FFFB923C'].map(c => `<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>
+<fills count="12"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF4C7CB"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC00000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E7D32"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE047"/><bgColor indexed="64"/></patternFill></fill>${['FF1F2937', 'FFC2410C', 'FF1D4ED8', 'FFFB923C', 'FF7DD3FC'].map(c => `<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF808080"/></left><right style="thin"><color rgb="FF808080"/></right><top style="thin"><color rgb="FF808080"/></top><bottom style="thin"><color rgb="FF808080"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="27">
+<cellXfs count="28">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyFont="1"/>
 <xf numFmtId="0" fontId="3" fillId="0" borderId="0" xfId="0" applyFont="1"/>
@@ -2109,7 +2111,7 @@ const XLSX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xf numFmtId="0" fontId="5" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="0" fontId="1" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="0" fontId="1" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
-${[[164, 0, 0, 'right'], [0, 5, 7, 'left'], [164, 5, 7, 'right'], [0, 5, 8, 'left'], [164, 5, 8, 'right'], [0, 5, 9, 'left'], [164, 5, 9, 'right'], [164, 5, 4, 'right'], [164, 5, 5, 'right'], [164, 1, 6, 'right'], [0, 1, 10, 'center']].map(([n, f, r, h]) => `<xf numFmtId="${n}" fontId="${f}" fillId="${r}" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="center"/></xf>`).join('\n')}
+${[[164, 0, 0, 'right'], [0, 5, 7, 'left'], [164, 5, 7, 'right'], [0, 5, 8, 'left'], [164, 5, 8, 'right'], [0, 5, 9, 'left'], [164, 5, 9, 'right'], [164, 5, 4, 'right'], [164, 5, 5, 'right'], [164, 1, 6, 'right'], [0, 1, 10, 'center'], [0, 1, 11, 'center']].map(([n, f, r, h]) => `<xf numFmtId="${n}" fontId="${f}" fillId="${r}" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${h}" vertical="center"/></xf>`).join('\n')}
 </cellXfs>
 <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
@@ -2250,11 +2252,12 @@ async function descargarAsisPDF() {
         const x = M + nW + i * dW, f = D.celda(t, d);
         doc.setDrawColor(...LINEA); doc.setLineWidth(0.1); doc.line(x, y, x, y + rH);
         if (f) {
-          const esL = f.c === 'L', esA = f.c === 'A', esF = f.c === 'F';
+          const esL = f.c === 'L', esA = f.c === 'A', esF = f.c === 'F', esV = f.c === 'V';
           if (esL) { doc.setFillColor(244, 199, 203); doc.rect(x + 0.05, y + 0.05, dW - 0.1, rH - 0.1, 'F'); }
           if (esA) { doc.setFillColor(253, 224, 71); doc.rect(x + 0.05, y + 0.05, dW - 0.1, rH - 0.1, 'F'); }
           if (esF) { doc.setFillColor(251, 146, 60); doc.rect(x + 0.05, y + 0.05, dW - 0.1, rH - 0.1, 'F'); }
-          doc.setFont('helvetica', esL || esA || esF ? 'bold' : 'normal'); doc.setFontSize(f.c.length > 1 ? 5.5 : 6.5); doc.setTextColor(...(esL ? [192, 0, 0] : esA ? [113, 63, 18] : esF ? [67, 20, 7] : TINTA));
+          if (esV) { doc.setFillColor(125, 211, 252); doc.rect(x + 0.05, y + 0.05, dW - 0.1, rH - 0.1, 'F'); }
+          doc.setFont('helvetica', esL || esA || esF || esV ? 'bold' : 'normal'); doc.setFontSize(f.c.length > 1 ? 5.5 : 6.5); doc.setTextColor(...(esL ? [192, 0, 0] : esA ? [113, 63, 18] : esF ? [67, 20, 7] : esV ? [8, 47, 73] : TINTA));
           doc.text(f.c, x + dW / 2, y + 3.8, { align: 'center' });
           if (f.hx) { doc.setFillColor(0, 124, 173); doc.circle(x + dW - 1, y + 1.1, 0.55, 'F'); }
         }
