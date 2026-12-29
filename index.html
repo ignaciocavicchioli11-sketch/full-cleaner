@@ -59,6 +59,7 @@ span.cod { cursor: default; }
 .cod.none[aria-pressed="true"], span.cod.none { background: var(--none-soft); border-color: var(--none); color: var(--none); }
 .cod.warn[aria-pressed="true"], span.cod.warn { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
 .cod.vac[aria-pressed="true"], span.cod.vac { background: color-mix(in srgb, #3B82F6 16%, var(--surface)); border-color: color-mix(in srgb, #3B82F6 80%, var(--ink)); color: color-mix(in srgb, #3B82F6 75%, var(--ink)); }
+.cod.perm[aria-pressed="true"], span.cod.perm { background: color-mix(in srgb, #8B5CF6 16%, var(--surface)); border-color: color-mix(in srgb, #8B5CF6 80%, var(--ink)); color: color-mix(in srgb, #8B5CF6 70%, var(--ink)); }
 .cod.mini { min-width: 24px; height: 22px; font-size: 11px; border-radius: 6px; padding: 0 4px; border-width: 1px; }
 .as-hx { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); }
 .as-hx .inp { width: 70px; min-height: 40px; text-align: center; padding: 0 6px; }
@@ -1677,7 +1678,8 @@ const ASIS_COD = [
   { c: 'F', l: 'Falta', k: 'bad', pdf: [251, 222, 222] },
   { c: 'L', l: 'Libre', k: 'none', pdf: [234, 237, 240] },
   { c: 'V', l: 'Vacaciones', k: 'vac', pdf: [219, 233, 252] },
-  { c: 'LM', l: 'Licencia médica', k: 'warn', pdf: [253, 238, 205] }
+  { c: 'LM', l: 'Licencia médica', k: 'warn', pdf: [253, 238, 205] },
+  { c: 'P', l: 'Permiso', k: 'perm', pdf: [233, 222, 250] }
 ];
 const ASIS_K = Object.fromEntries(ASIS_COD.map(x => [x.c, x]));
 const ASIS_AREAS = {
@@ -1747,7 +1749,8 @@ const motivoLibre = f => esFeriado(f) ? 'feriado' : diaSem(f) === 0 ? 'los domin
 const diaRojo = d => diaSem(d) === 0 || esFeriado(d);
 const asisGenteDia = (area, fecha) => asisGente(area, fecha).filter(t => !diaLibre(t, fecha));
 // Letras que se marcan a mano: en Kovacs la L no se marca (sale sola en los días libres)
-const codsArea = () => ASIS_COD.filter(x => x.c !== 'L');
+// La P (permiso) se usa solo en Jardineros
+const codsArea = area => ASIS_COD.filter(x => x.c !== 'L' && (x.c !== 'P' || area === 'jardineros'));
 
 function asisGrupos(area, gente) {
   const A = ASIS_AREAS[area];
@@ -1936,7 +1939,7 @@ function asisMesDatos(area, mes, filas) {
     return null;
   };
   const tot = x => {
-    const o = { T: 0, F: 0, L: 0, V: 0, LM: 0, hx: 0 };
+    const o = { T: 0, F: 0, L: 0, V: 0, LM: 0, P: 0, hx: 0 };
     dias.forEach(d => { const c = celda(x, d); if (c) { o[c.c] = (o[c.c] || 0) + 1; o.hx += c.hx; } });
     return o;
   };
@@ -1979,13 +1982,13 @@ function asisMesHTML() {
   if (!filas) return nav + '<p class="loading">Cargando asistencia…</p>';
   const D = asisMesDatos(AS.area, mes, filas);
   if (!D.gente.length) return nav + `<div class="empty"><b>No hay personas de ${esc(ASIS_AREAS[AS.area].nombre)} en este mes</b></div>`;
-  const sum = { F: 0, LM: 0, V: 0, hx: 0 };
-  D.gente.forEach(t => { const o = D.tot(t); sum.F += o.F; sum.LM += o.LM; sum.V += o.V; sum.hx += o.hx; });
+  const sum = { F: 0, LM: 0, V: 0, P: 0, hx: 0 };
+  D.gente.forEach(t => { const o = D.tot(t); sum.F += o.F; sum.LM += o.LM; sum.V += o.V; sum.P += o.P; sum.hx += o.hx; });
   const diasHasta = D.dias.filter(d => D.laborable(d) && d <= hoy).length;
   const kpis = `<div class="kpis">
     <div class="kpi"><span>Días pasados (sin días libres)</span><b>${D.diasConReg} <small>de ${diasHasta}</small></b></div>
     <div class="kpi"><span>Faltas del mes</span><b>${sum.F}</b></div>
-    <div class="kpi"><span>Días de licencia / vacaciones</span><b>${sum.LM} <small>/ ${sum.V}</small></b></div>
+    <div class="kpi"><span>Días de licencia / vacaciones${AS.area === 'jardineros' ? ' / permiso' : ''}</span><b>${sum.LM} <small>/ ${sum.V}${AS.area === 'jardineros' ? ' / ' + sum.P : ''}</small></b></div>
     <div class="kpi"><span>Horas extra</span><b>${hxTxt(sum.hx) || 0}</b></div>
   </div>`;
   const head = `<tr><th class="as-n" scope="col">Nombre</th>${D.dias.map(d => { const w = diaSem(d); return `<th scope="col" class="${diaRojo(d) ? 'dom' : ''}${d === hoy ? ' hoy' : ''}"><button type="button" data-act="asis-ir-dia" data-v="${d}"${d > hoy ? ' disabled' : ''} title="Pasar asistencia del ${esc(fCorta(d))}"><span>${DIA_INI[w]}</span><b>${+d.slice(8)}</b></button></th>`; }).join('')}${D.totCods.map(c => `<th scope="col" class="tot">${c}</th>`).join('')}<th scope="col" class="tot">Hrs<br>extra</th></tr>`;

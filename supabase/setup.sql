@@ -211,12 +211,12 @@ end $$;
 
 -- ================= Asistencia (Jardineros y Kovacs) =================
 -- Una fila por persona y día. id = 'a-' || fecha || '-' || trabajador_id
--- codigo: T trabajó, F falta, L libre, V vacaciones, LM licencia médica
+-- codigo: T trabajó, F falta, L libre, V vacaciones, LM licencia médica, P permiso (Jardineros)
 create table if not exists public.asistencia (
   id               text primary key,
   fecha            date not null,
   trabajador_id    text not null,
-  codigo           text not null check (codigo in ('T', 'F', 'L', 'V', 'LM')),
+  codigo           text not null check (codigo in ('T', 'F', 'L', 'V', 'LM', 'P')),
   horas_extra      numeric(4,1) not null default 0,
   nota             text,
   division         text,
