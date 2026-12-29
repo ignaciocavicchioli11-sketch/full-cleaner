@@ -58,7 +58,7 @@ span.cod { cursor: default; }
 .cod.bad[aria-pressed="true"], span.cod.bad { background: #FB923C; border-color: #EA580C; color: #431407; }
 .cod.none[aria-pressed="true"], span.cod.none { background: var(--none-soft); border-color: var(--none); color: var(--none); }
 .cod.warn[aria-pressed="true"], span.cod.warn { background: var(--warn-soft); border-color: var(--warn); color: var(--warn); }
-.cod.vac[aria-pressed="true"], span.cod.vac { background: #7DD3FC; border-color: #0284C7; color: #082F49; }
+.cod.vac[aria-pressed="true"], span.cod.vac { background: #4ADE80; border-color: #15803D; color: #052E16; }
 .cod.perm[aria-pressed="true"], span.cod.perm { background: color-mix(in srgb, #8B5CF6 16%, var(--surface)); border-color: color-mix(in srgb, #8B5CF6 80%, var(--ink)); color: color-mix(in srgb, #8B5CF6 70%, var(--ink)); }
 .cod.mini { min-width: 24px; height: 22px; font-size: 11px; border-radius: 6px; padding: 0 4px; border-width: 1px; }
 .as-hx { display: flex; flex-direction: column; align-items: center; gap: 2px; font-size: 11px; color: var(--muted); }
@@ -83,8 +83,8 @@ span.cod { cursor: default; }
 .as-tabla td.as-c { font-weight: 600; border-left: 1px solid var(--line); }
 /* F de falta: naranjo, para que se distinga de la L (roja) y la A (amarilla) */
 .c-F, .lg-c.c-F { background: #FB923C; color: #431407; font-weight: 700; }
-/* V de vacaciones: celeste */
-.c-V, .lg-c.c-V { background: #7DD3FC; color: #082F49; font-weight: 700; }
+/* V de vacaciones: verde */
+.c-V, .lg-c.c-V { background: #4ADE80; color: #052E16; font-weight: 700; }
 .c-A, .lg-c.c-A { background: var(--apo); color: var(--apo-ink); font-weight: 700; }
 /* L de libre: rojo con la letra negra */
 .c-L, .lg-c.c-L { background: #FF5E5E; color: #000; font-weight: 700; }
@@ -2092,7 +2092,7 @@ const XLSX_STYLES = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
 <numFmts count="1"><numFmt numFmtId="164" formatCode="&quot;$&quot;#,##0"/></numFmts>
 <fonts count="6"><font><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="10"/><name val="Calibri"/></font><font><b/><sz val="14"/><name val="Calibri"/></font><font><sz val="10"/><color rgb="FF5F6973"/><name val="Calibri"/></font><font><b/><sz val="10"/><color rgb="FFC00000"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts>
-<fills count="12"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFF5E5E"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC00000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E7D32"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE047"/><bgColor indexed="64"/></patternFill></fill>${['FF1F2937', 'FFC2410C', 'FF1D4ED8', 'FFFB923C', 'FF7DD3FC'].map(c => `<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>
+<fills count="12"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFF5E5E"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFC00000"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2E7D32"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFDE047"/><bgColor indexed="64"/></patternFill></fill>${['FF1F2937', 'FFC2410C', 'FF1D4ED8', 'FFFB923C', 'FF4ADE80'].map(c => `<fill><patternFill patternType="solid"><fgColor rgb="${c}"/><bgColor indexed="64"/></patternFill></fill>`).join('')}</fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color rgb="FF808080"/></left><right style="thin"><color rgb="FF808080"/></right><top style="thin"><color rgb="FF808080"/></top><bottom style="thin"><color rgb="FF808080"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
 <cellXfs count="28">
@@ -2257,8 +2257,8 @@ async function descargarAsisPDF() {
           if (esL) { doc.setFillColor(255, 94, 94); doc.rect(x + 0.05, y + 0.05, dW - 0.1, rH - 0.1, 'F'); }
           if (esA) { doc.setFillColor(253, 224, 71); doc.rect(x + 0.05, y + 0.05, dW - 0.1, rH - 0.1, 'F'); }
           if (esF) { doc.setFillColor(251, 146, 60); doc.rect(x + 0.05, y + 0.05, dW - 0.1, rH - 0.1, 'F'); }
-          if (esV) { doc.setFillColor(125, 211, 252); doc.rect(x + 0.05, y + 0.05, dW - 0.1, rH - 0.1, 'F'); }
-          doc.setFont('helvetica', esL || esA || esF || esV ? 'bold' : 'normal'); doc.setFontSize(f.c.length > 1 ? 5.5 : 6.5); doc.setTextColor(...(esL ? [0, 0, 0] : esA ? [113, 63, 18] : esF ? [67, 20, 7] : esV ? [8, 47, 73] : TINTA));
+          if (esV) { doc.setFillColor(74, 222, 128); doc.rect(x + 0.05, y + 0.05, dW - 0.1, rH - 0.1, 'F'); }
+          doc.setFont('helvetica', esL || esA || esF || esV ? 'bold' : 'normal'); doc.setFontSize(f.c.length > 1 ? 5.5 : 6.5); doc.setTextColor(...(esL ? [0, 0, 0] : esA ? [113, 63, 18] : esF ? [67, 20, 7] : esV ? [5, 46, 22] : TINTA));
           doc.text(f.c, x + dW / 2, y + 3.8, { align: 'center' });
           if (f.hx) { doc.setFillColor(0, 124, 173); doc.circle(x + dW - 1, y + 1.1, 0.55, 'F'); }
         }
