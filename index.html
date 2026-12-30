@@ -86,13 +86,18 @@ span.cod { cursor: default; }
 .c-F, .lg-c.c-F { background: #FB923C; color: #431407; font-weight: 700; }
 /* V de vacaciones: verde */
 .c-V, .lg-c.c-V { background: #4ADE80; color: #052E16; font-weight: 700; }
-.c-A, .lg-c.c-A { background: var(--apo); color: var(--apo-ink); font-weight: 700; }
+.c-A, .lg-c.c-A { background: var(--apo); color: #422006; font-weight: 700; }
 /* L de libre: rojo con la letra negra */
 .c-L, .lg-c.c-L { background: #FF5E5E; color: #000; font-weight: 700; }
 .lg-c { display: inline-grid; place-items: center; min-width: 26px; height: 22px; padding: 0 4px; border: 1px solid var(--line-2); border-radius: 4px; font-weight: 700; font-size: 11.5px; background: var(--surface); color: var(--ink); }
 .lg-c.big { min-width: 44px; height: 40px; font-size: 18px; border-radius: 8px; margin-bottom: 4px; }
 .as-row.apoyo { background: var(--apo-soft); }
-.as-apo-t { display: inline-block; margin-top: 4px; padding: 5px 12px; border-radius: 8px; background: var(--apo); color: var(--apo-ink); }
+.section-t.as-apo-t { display: table; padding: 6px 12px; border-radius: 8px; background: var(--apo); color: #422006; }
+/* Aire entre las partes de Asistencia (botones, tabla, códigos y apoyos) */
+#aData > * + * { margin-top: 16px; }
+#aData > .hint + .as-leg { margin-top: 12px; }
+#aData > .as-apo-t { margin-top: 36px; }
+#aData > .as-apo-t + .movs { margin-top: 12px; }
 .as-row.fuera { grid-template-columns: 40px minmax(0, 1fr) auto; opacity: .85; }
 .as-row.fuera .as-who b { color: var(--muted); }
 .as-row:has(.as-quitar) { grid-template-columns: 40px minmax(0, 1fr) auto auto 32px; }
