@@ -1746,18 +1746,22 @@ const SAB_LIBRE_KOV = ['kovacs bustamante', 'kovacs seminario pre entrega'];
 const FERIADOS_DEF = ['2026-12-08', '2026-12-25', '2027-01-01', '2027-03-26', '2027-03-27', '2027-05-01', '2027-05-21', '2027-06-21', '2027-06-28', '2027-07-16', '2027-08-15', '2027-09-17', '2027-09-18', '2027-09-19', '2027-10-11', '2027-10-31', '2027-11-01', '2027-12-08', '2027-12-25'];
 const feriadosSet = () => new Set(Array.isArray(cfg().feriados) ? cfg().feriados : FERIADOS_DEF);
 const esFeriado = f => feriadosSet().has(f);
+// Días en que solo abren algunas sucursales (config.diasParciales: fecha -> las que abren); el resto queda con L
+const abrenEse = f => { const x = (cfg().diasParciales || {})[f]; return Array.isArray(x) ? x.map(norm) : null; };
 const esJardinero = t => t.division === 'bsf' && norm(t.grupo) === 'jardineros';
 function diaLibre(t, f, g) {
   const kov = t.division === 'kovacs', jar = esJardinero(t);
   if (!kov && !jar) return false;
   const w = diaSem(f);
   if (w === 0 || esFeriado(f)) return true;
+  const abren = abrenEse(f);
+  if (abren) return !abren.includes(kov ? norm(g || t.grupo) : 'jardineros');
   // Jardineros trabaja todos los sábados
   if (w === 6) return kov && SAB_LIBRE_KOV.includes(norm(g || t.grupo));
   return false;
 }
 // Por qué un día es libre (para los mensajes)
-const motivoLibre = f => esFeriado(f) ? 'feriado' : diaSem(f) === 0 ? 'los domingos no se trabaja' : 'los sábados no trabaja';
+const motivoLibre = f => esFeriado(f) ? 'feriado' : diaSem(f) === 0 ? 'los domingos no se trabaja' : abrenEse(f) ? 'ese día no se trabaja' : 'los sábados no trabaja';
 const diaRojo = d => diaSem(d) === 0 || esFeriado(d);
 const asisGenteDia = (area, fecha) => asisGente(area, fecha).filter(t => !diaLibre(t, fecha));
 // Letras que se marcan a mano: en Kovacs la L no se marca (sale sola en los días libres)
