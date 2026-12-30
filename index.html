@@ -1701,6 +1701,8 @@ const AS = { modo: 'dia', area: 'jardineros', fecha: hoyISO(), mes: mesKey(hoyIS
 const asisCargando = {};
 S.asis = {}; // 'YYYY-MM' -> filas de ese mes
 
+// Hasta qué mes se puede ver el resumen (los meses que aún no llegan salen con sus días libres y sin marcar)
+const mesTope = () => { const m = mesKey(hoyISO()); return m > '2027-12' ? m : '2027-12'; };
 const diasMes = mes => { const [y, m] = mes.split('-').map(Number); return new Date(y, m, 0).getDate(); };
 const finMes = mes => `${mes}-${pad2(diasMes(mes))}`;
 const mesMas = (mes, n) => { const [y, m] = mes.split('-').map(Number); const d = new Date(y, m - 1 + n, 1); return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}`; };
@@ -1741,7 +1743,7 @@ const asisGente = (area, fecha) => S.trab.filter(t => ASIS_AREAS[area].incluye(t
 // Se muestran como L en rojo sin tener que marcarlos.
 const SAB_LIBRE_KOV = ['kovacs bustamante', 'kovacs seminario pre entrega'];
 // Feriados: se guardan en Ajustes (config); estos valores son el respaldo
-const FERIADOS_DEF = ['2026-12-08', '2026-12-25', '2026-12-31'];
+const FERIADOS_DEF = ['2026-12-08', '2026-12-25', '2027-01-01', '2027-03-26', '2027-03-27', '2027-05-01', '2027-05-21', '2027-06-21', '2027-06-28', '2027-07-16', '2027-08-15', '2027-09-17', '2027-09-18', '2027-09-19', '2027-10-11', '2027-10-31', '2027-11-01', '2027-12-08', '2027-12-25'];
 const feriadosSet = () => new Set(Array.isArray(cfg().feriados) ? cfg().feriados : FERIADOS_DEF);
 const esFeriado = f => feriadosSet().has(f);
 const esJardinero = t => t.division === 'bsf' && norm(t.grupo) === 'jardineros';
@@ -1955,7 +1957,7 @@ function asisMesDatos(area, mes, filas) {
   };
   const laborable = d => gente.some(x => !x.apoyo && activoEn(x, d) && grupoEn(x, d) && !diaLibre(x, d, x.g));
   const fechasReg = new Set(delArea.map(r => r.fecha));
-  const refDot = dias[dias.length - 1] < hoyISO() ? dias[dias.length - 1] : hoyISO();
+  const refDot = dias[dias.length - 1] < hoyISO() ? dias[dias.length - 1] : dias[0] > hoyISO() ? dias[0] : hoyISO();
   const orden = kov ? ordenGrupos('kovacs') : [], pos = k => { const i = orden.indexOf(k); return i < 0 ? 99 : i; };
   const keys = [...new Set(gente.map(x => x.g))].sort((a, b) => kov ? (pos(a) - pos(b) || a.localeCompare(b)) : ((a ? 0 : 1) - (b ? 0 : 1) || a.localeCompare(b)));
   // Antigüedad en la fila: la fecha de ingreso; si ese mes estuvo en otra sucursal antes de la suya, su primer día marcado ahí
@@ -1983,8 +1985,8 @@ function asisMesHTML() {
   const mes = AS.mes, hoy = hoyISO();
   const nav = `<div class="as-nav">
     <button type="button" class="btn as-flecha" data-act="asis-mes-mov" data-v="-1" aria-label="Mes anterior">${ic('back')}</button>
-    <label class="as-fecha"><span class="sr">Mes</span><input class="inp" type="month" id="aMes" value="${esc(mes)}" max="${mesKey(hoy)}"></label>
-    <button type="button" class="btn as-flecha" data-act="asis-mes-mov" data-v="1" aria-label="Mes siguiente"${mes >= mesKey(hoy) ? ' disabled' : ''}>${ic('chev')}</button>
+    <label class="as-fecha"><span class="sr">Mes</span><input class="inp" type="month" id="aMes" value="${esc(mes)}" max="${mesTope()}"></label>
+    <button type="button" class="btn as-flecha" data-act="asis-mes-mov" data-v="1" aria-label="Mes siguiente"${mes >= mesTope() ? ' disabled' : ''}>${ic('chev')}</button>
     <span class="as-dia">${esc(capi(mesNombre(mes)))}</span>
     <span class="as-desc"><button type="button" class="btn sm" data-act="asis-excel">${ic('dl')}Excel</button><button type="button" class="btn sm" data-act="asis-pdf">${ic('dl')}PDF</button></span>
   </div>`;
@@ -2722,7 +2724,7 @@ document.addEventListener('click', async ev => {
   if (a === 'asis-area') { asisCambiarArea(d.v); return; }
   if (a === 'asis-cod') { const dr = AS.draft, m = dr && dr.marks[d.id]; if (m) { m.c = m.c === d.v ? '' : d.v; dr.dirty = true; refreshAsis(); } return; }
   if (a === 'asis-dia-mov') { asisCambiarFecha(addDias(AS.fecha, +d.v)); return; }
-  if (a === 'asis-mes-mov') { AS.mes = mesMas(AS.mes, +d.v); refreshAsis(); return; }
+  if (a === 'asis-mes-mov') { const m = mesMas(AS.mes, +d.v); if (m <= mesTope()) AS.mes = m; refreshAsis(); return; }
   if (a === 'asis-ir-dia') { AS.modo = 'dia'; asisCambiarFecha(d.v); return; }
   if (a === 'asis-hoy') { if (!(AS.draft && AS.draft.dirty)) { AS.modo = 'dia'; AS.fecha = hoyISO(); if (ASIS_AREAS[d.v]) AS.area = d.v; AS.draft = null; } go('asistencia'); return; }
   if (a === 'asis-guardar') { await guardarAsis(); return; }
@@ -2873,7 +2875,7 @@ document.addEventListener('change', ev => {
   else if (t.id === 'apSuc') { const r = $('#apRee'); if (r) r.innerHTML = apoyoReemplazaOpts(t.value); }
   else if (t.id === 'tGrupo') { const sd = $('#tSucDesde'); if (sd && sd.dataset.orig !== undefined && !sd.value && t.value !== sd.dataset.orig) sd.value = hoyISO(); }
   else if (t.id === 'qnMes') quinMes(t.value);
-  else if (t.id === 'aMes') { if (/^\d{4}-\d{2}$/.test(t.value)) { AS.mes = t.value; refreshAsis(); } }
+  else if (t.id === 'aMes') { if (/^\d{4}-\d{2}$/.test(t.value)) { AS.mes = t.value > mesTope() ? mesTope() : t.value; refreshAsis(); } }
   else if (t.id === 'tRut') { if (rutValido(t.value)) t.value = rutFormato(t.value); }
   else if (S.view === 'ajustes' && t.closest && t.closest('#main')) S.ajustesDirty = true;
 });
